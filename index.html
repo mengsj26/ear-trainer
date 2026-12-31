@@ -1,0 +1,3490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Ear Practice</title>
+<style>
+  :root{
+    --bg:#000000;--panel:#121212;--panel2:#1c1c1c;--accent:#ff8c1a;--accent-dim:#a85a12;
+    --text:#f2f2f2;--muted:#8a8a8a;--blue:#2f7bff;--red:#ff3b3b;--green:#39d353;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  /* iOS: 100vh incluye la barra de direcciones, asi que el contenido se cortaba abajo.
+     dvh mide el viewport visible real; la linea vh queda como respaldo para navegadores
+     antiguos. text-size-adjust evita que Safari agrande el texto al girar a horizontal. */
+  html,body{margin:0;padding:0;height:100%;height:100dvh;background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;overflow:hidden;
+    -webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none;}
+  button{font-family:inherit;cursor:pointer;border:none;color:var(--text);touch-action:manipulation;}
+  .ans,.chip,.seg button,.go-btn,.next-btn,.play-btn,.quit-btn,.gear-btn,.corner-btn,.cheat-btn{touch-action:manipulation;}
+  .hidden{display:none !important;}
+  .app-ver{text-align:center;color:#555;font-size:11px;margin:14px 0 calc(8px + env(safe-area-inset-bottom));}
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;}
+
+  /* HOME */
+  /* Home scrolls when the cards don't fit (phones); the auto margins on the first and
+     last flow items keep it centred whenever there is room. */
+  #home{align-items:center;justify-content:flex-start;padding:20px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding-top:max(64px,calc(env(safe-area-inset-top) + 56px));padding-bottom:max(20px,env(safe-area-inset-bottom));}
+  #home h1{font-size:clamp(28px,5vw,44px);margin:auto 0 4px;letter-spacing:.5px;}
+  #home .instr-pick{margin-bottom:auto;}
+  .mode-card.daily-card{background:linear-gradient(135deg,#2b1806,#121212 65%);border-color:var(--accent-dim);}
+  .daily-card .name{font-size:22px !important;}
+  .streak-line{font-size:13px;color:var(--accent);margin-top:6px;font-weight:600;}
+  .gear-btn.txt{width:auto;padding:0 12px;font-size:13px;font-weight:600;color:var(--accent);}
+  #home .sub{color:var(--muted);margin:0 0 32px;font-size:15px;}
+  .mode-card{background:var(--panel);border:1px solid #2a2a2a;border-radius:18px;
+    padding:22px 24px;width:min(440px,92vw);display:flex;align-items:center;gap:16px;}
+  .mode-card .info{flex:1;}
+  .mode-card .info .name{font-size:20px;font-weight:600;color:var(--accent);}
+  .mode-card .info .desc{font-size:13px;color:var(--muted);margin-top:4px;line-height:1.3;}
+  .go-btn{background:var(--accent);color:#000;font-weight:700;font-size:16px;padding:12px 24px;border-radius:12px;}
+  .gear-btn{background:var(--panel2);border:1px solid #333;width:46px;height:46px;border-radius:12px;
+    font-size:20px;display:flex;align-items:center;justify-content:center;}
+  .coming{opacity:.4;pointer-events:none;}
+  .coming .go-btn{background:#333;color:#777;}
+  .instr-pick{width:min(440px,92vw);margin-top:26px;}
+  .instr-pick .instr-label{font-size:12px;text-transform:uppercase;letter-spacing:1px;
+    color:var(--muted);margin-bottom:8px;text-align:center;}
+
+  /* PRACTICE */
+  /* env(safe-area-inset-*) vale 0 en escritorio, asi que esto no afecta a Firefox. */
+  .topbar{display:flex;align-items:center;justify-content:space-between;
+    padding:10px 16px;
+    padding-top:max(10px,env(safe-area-inset-top));
+    padding-left:max(16px,env(safe-area-inset-left));
+    padding-right:max(16px,env(safe-area-inset-right));
+    background:#0a0a0a;border-bottom:1px solid #1e1e1e;flex:0 0 auto;}
+  .topbar .title{font-weight:600;font-size:16px;}
+  .topbar .score{color:var(--muted);font-size:13px;min-width:80px;}
+  .quit-btn{color:var(--accent);background:none;font-size:15px;font-weight:600;padding:6px 8px;min-width:80px;text-align:right;}
+  .practice-body{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    padding:14px 16px;
+    padding-bottom:max(14px,env(safe-area-inset-bottom));
+    padding-left:max(16px,env(safe-area-inset-left));
+    padding-right:max(16px,env(safe-area-inset-right));
+    overflow:auto;-webkit-overflow-scrolling:touch;gap:14px;}
+  .prompt{font-size:clamp(17px,2.4vw,22px);font-weight:500;margin-top:4px;text-align:center;}
+  .play-btn{background:var(--accent);color:#000;font-weight:700;font-size:18px;padding:14px 46px;border-radius:40px;
+    display:flex;align-items:center;gap:10px;}
+  .play-btn:active{transform:scale(.97);}
+  .play-btn .tri{font-size:15px;}
+  .play-btn.small{padding:11px 26px;font-size:15px;}
+  .answers{display:grid;gap:10px;width:100%;max-width:820px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));}
+  .ans{background:var(--panel);border:1px solid #2a2a2a;border-radius:12px;padding:15px 8px;
+    font-size:15px;font-weight:500;transition:background .1s;}
+  .ans:hover{background:var(--panel2);}
+  .ans:active{background:#2a2a2a;}
+  .ans.correct{background:var(--green);color:#000;border-color:var(--green);}
+  .ans.wrong{background:var(--red);color:#fff;border-color:var(--red);}
+  .answers.locked{pointer-events:none;}
+  .rootgrid{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));max-width:560px;}
+
+  /* RESULT */
+  #result,#chordResult,#droneResult{background:rgba(0,0,0,.72);align-items:center;justify-content:center;padding:14px;z-index:20;}
+  .result-card{background:var(--panel);border:1px solid #2a2a2a;border-radius:20px;width:min(940px,97vw);
+    max-height:94vh;max-height:94dvh;overflow:auto;-webkit-overflow-scrolling:touch;
+    padding:20px 22px 24px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+  .ricon{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:32px;font-weight:800;color:#fff;margin-top:-2px;}
+  .ricon.ok{background:var(--green);}
+  .ricon.no{background:var(--red);}
+  .rtitle{font-size:26px;font-weight:800;margin:0;}
+  .rans{font-size:18px;font-weight:700;color:var(--green);}
+  .ryour{font-size:15px;font-weight:600;color:var(--red);}
+  .rbtns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+  .next-btn{background:var(--panel2);border:1px solid var(--accent);color:var(--accent);font-weight:700;
+    font-size:16px;padding:13px 30px;border-radius:40px;}
+  .viz{background:#0d0d0d;border:1px solid #242424;border-radius:14px;padding:10px;width:100%;
+    display:flex;justify-content:center;overflow:auto;}
+  .viz-label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:1px;
+    align-self:flex-start;margin:2px 0 -4px 4px;}
+
+  /* SETTINGS */
+  #settings,#chordSettings,#progSettings,#droneSettings,#stats,#cheatSheet,#tips{background:rgba(0,0,0,.8);align-items:center;justify-content:center;padding:14px;z-index:30;}
+  .corner-group{position:absolute;top:max(16px,env(safe-area-inset-top));right:max(18px,env(safe-area-inset-right));
+    display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end;}
+  .corner-btn{background:var(--panel2);border:1px solid #333;
+    color:var(--accent);border-radius:12px;padding:9px 16px;font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px;}
+  .corner-btn.on{background:var(--accent);color:#000;border-color:var(--accent);}
+  .top-right{display:flex;gap:8px;align-items:center;justify-content:flex-end;}
+  .cheat-btn{color:var(--accent);background:var(--panel2);border:1px solid #333;border-radius:10px;
+    padding:6px 12px;font-size:13px;font-weight:600;white-space:nowrap;}
+  /* .set-card.cheat-card beats the plain .set-card width rule (which appears later in the sheet) */
+  .set-card.cheat-card{width:99vw;max-width:99vw;height:96vh;height:96dvh;max-height:96vh;max-height:96dvh;
+    overflow:auto;-webkit-overflow-scrolling:touch;padding:12px 18px 14px;
+    display:flex;flex-direction:column;}
+  .cheat-tabs{flex-wrap:wrap;margin-bottom:10px;flex:0 0 auto;}
+  .cheat-tabs button{flex:0 0 auto;}
+  #cheatBody{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;flex:1 1 auto;align-content:start;}
+  @media(max-width:1000px){ #cheatBody{grid-template-columns:repeat(3,minmax(0,1fr));} }
+  @media(max-width:820px){
+    .set-card.cheat-card{height:auto;max-height:94vh;max-height:94dvh;padding:12px 12px 14px;
+      padding-bottom:max(14px,env(safe-area-inset-bottom));}
+    #cheatBody{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;}
+    .cheat-item svg{max-height:none;}
+    .cheat-name{font-size:13px;}
+  }
+  @media(max-width:560px){ #cheatBody{grid-template-columns:repeat(2,minmax(0,1fr));} }
+  .cheat-item{background:#0d0d0d;border:1px solid #242424;border-radius:10px;padding:8px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .cheat-item svg{width:100%;height:auto;max-height:21vh;max-height:21dvh;}
+  .cheat-name{font-weight:700;color:var(--accent);margin-bottom:4px;font-size:18px;text-align:center;}
+  /* ---- chord progression mode ---- */
+  .prog-scale{font-size:clamp(20px,3.2vw,30px);font-weight:800;color:var(--accent);letter-spacing:.5px;text-align:center;}
+  .prog-row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;width:100%;}
+  .prog-chord{background:var(--panel);border:1px solid #2a2a2a;border-radius:14px;padding:10px 8px 6px;
+    width:clamp(104px,13vw,150px);text-align:center;cursor:pointer;transition:border-color .12s,transform .08s;}
+  .prog-chord:hover{border-color:var(--accent);}
+  .prog-chord:active{transform:scale(.97);}
+  .prog-chord.ring{border-color:var(--accent);box-shadow:0 0 0 2px rgba(255,140,26,.35);}
+  .prog-chord .cname{font-weight:800;font-size:clamp(15px,1.7vw,19px);margin-bottom:4px;}
+  .prog-chord .cnum{color:var(--accent);font-weight:700;font-size:clamp(13px,1.5vw,16px);margin-top:4px;}
+  .prog-seq{font-size:clamp(15px,1.9vw,20px);color:var(--text);letter-spacing:1px;text-align:center;font-weight:600;}
+  .prog-hint{color:var(--muted);font-size:12px;text-align:center;}
+  .set-cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  @media(max-width:620px){ .set-cols{grid-template-columns:1fr;} }
+  .set-card input[type=text]{background:var(--panel2);color:var(--text);border:1px solid #333;
+    border-radius:8px;padding:10px;font-size:16px;width:100%;font-family:inherit;}
+  .stat-group{margin-bottom:18px;}
+  .stat-title{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;}
+  .stat-row{display:flex;align-items:center;gap:10px;margin-bottom:7px;font-size:13px;}
+  .stat-label{width:104px;flex:0 0 auto;}
+  .stat-bar{flex:1;height:11px;background:#222;border-radius:6px;overflow:hidden;}
+  .stat-fill{height:100%;border-radius:6px;}
+  .stat-num{width:104px;flex:0 0 auto;text-align:right;}
+  #statsBody{max-height:62vh;max-height:62dvh;overflow:auto;-webkit-overflow-scrolling:touch;}
+  .set-card{background:var(--panel);border:1px solid #2a2a2a;border-radius:20px;width:min(560px,96vw);
+    max-height:94vh;max-height:94dvh;overflow:auto;-webkit-overflow-scrolling:touch;
+    padding:20px 22px;padding-bottom:max(22px,env(safe-area-inset-bottom));}
+  .set-card h2{margin:0 0 16px;font-size:22px;color:var(--accent);}
+  .set-group{margin-bottom:20px;}
+  .set-group .lbl{font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:8px;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{background:var(--panel2);border:1px solid #333;border-radius:20px;padding:8px 13px;font-size:13px;color:var(--muted);}
+  .chip.on{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600;}
+  .seg{display:flex;gap:8px;flex-wrap:wrap;}
+  .seg button{background:var(--panel2);border:1px solid #333;border-radius:10px;padding:9px 15px;
+    font-size:14px;color:var(--muted);flex:1;min-width:90px;}
+  .seg button.on{background:var(--accent);color:#000;border-color:var(--accent);font-weight:600;}
+  .row{display:flex;align-items:center;gap:12px;}
+  /* 16px es el minimo que evita que iOS haga zoom al enfocar un campo. */
+  .row select,.row input[type=number]{background:var(--panel2);color:var(--text);border:1px solid #333;
+    border-radius:8px;padding:9px;font-size:16px;flex:1;}
+  input[type=range]{width:100%;accent-color:var(--accent);}
+  .tempo-val{font-size:20px;font-weight:700;color:var(--accent);min-width:56px;text-align:right;}
+  .set-actions{display:flex;gap:12px;margin-top:8px;}
+  .xfer{border-top:1px solid #2a2a2a;margin:16px 0 8px;padding-top:14px;}
+  .xh{font-weight:800;font-size:15px;margin-bottom:6px;}
+  .xhint{color:var(--muted);font-size:12px;line-height:1.45;margin-bottom:10px;}
+  .xbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .xbtns button,#xUndo,#xPasteGo{padding:10px 8px;border-radius:10px;font-size:13px;min-height:44px;}
+  #xPasteBox textarea{width:100%;box-sizing:border-box;margin:10px 0 8px;background:#0b0b0b;color:var(--text);border:1px solid #333;border-radius:10px;padding:8px;font:12px/1.3 ui-monospace,Menlo,Consolas,monospace;}
+  #xPasteGo{width:100%;}
+  #xUndo{width:100%;margin-top:8px;}
+  .xmsg{font-size:13px;margin-top:10px;line-height:1.4;min-height:1em;}
+  .xmsg.err{color:var(--red);} .xmsg.ok{color:var(--green);}
+  .xdlg{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:200;padding:16px;}
+  .xdlg.hidden{display:none;}
+  .xcard{background:var(--panel);border:1px solid #333;border-radius:16px;padding:18px;max-width:420px;width:100%;max-height:90vh;overflow:auto;}
+  .xsum{font-size:13px;line-height:1.55;margin:6px 0 12px;} .xsum td{padding:2px 10px 2px 0;vertical-align:top;} .xsum td:first-child{color:var(--muted);}
+  .set-actions button{flex:1;border-radius:12px;padding:13px;font-size:16px;font-weight:700;}
+  .btn-save{background:var(--accent);color:#000;}
+  .btn-cancel{background:var(--panel2);border:1px solid #333;color:var(--text);}
+  .set-hint{color:var(--muted);font-size:12px;margin-top:6px;}
+
+  /* ---- drone mode ---- */
+  .ans.deg{display:flex;flex-direction:column;align-items:center;gap:2px;padding:11px 6px;}
+  .ans.deg .d{font-size:20px;font-weight:800;}
+  .ans.deg .n{font-size:12px;color:var(--muted);}
+  .ans.deg.correct .n,.ans.deg.wrong .n{color:inherit;}
+  .drone-free{color:var(--muted);font-size:15px;line-height:1.5;text-align:center;max-width:560px;}
+
+  /* ---- daily practice ---- */
+  #daily{align-items:center;justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    padding:16px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:max(16px,env(safe-area-inset-bottom));}
+  .dcard{background:var(--panel);border:1px solid #2a2a2a;border-radius:20px;width:min(640px,96vw);
+    padding:20px 22px;margin:auto 0;display:flex;flex-direction:column;gap:12px;}
+  .dcard h2{margin:0;font-size:24px;color:var(--accent);}
+  .dsub{color:var(--muted);font-size:13px;line-height:1.45;}
+  .dsub b{color:var(--text);}
+  .dblock{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid #2e2e2e;
+    border-radius:14px;padding:12px 14px;}
+  .dblock.cur{border-color:var(--accent);}
+  .dblock.done{opacity:.65;}
+  .dnum{width:30px;height:30px;border-radius:50%;background:#333;display:flex;align-items:center;
+    justify-content:center;font-weight:800;flex:0 0 auto;}
+  .dblock.cur .dnum{background:var(--accent);color:#000;}
+  .dblock.done .dnum{background:var(--green);color:#000;}
+  .dinfo{flex:1;min-width:0;}
+  .dname{font-weight:700;}
+  .dmeta{color:var(--muted);font-size:12px;margin-top:3px;line-height:1.35;}
+  .dprog{font-size:13px;color:var(--muted);white-space:nowrap;text-align:right;}
+  .dprog b{color:var(--text);font-size:15px;}
+  /* phones: stack the numbers under the text so the description isn't squeezed */
+  @media(max-width:520px){ .dblock{flex-wrap:wrap;} .dprog{flex-basis:100%;text-align:left;white-space:normal;padding-left:44px;} }
+  /* keyboard shortcuts mean nothing on a touch screen */
+  @media(hover:none) and (pointer:coarse){ .prog-hint.kbd,.kbd-only{display:none;} }
+  /* touch screens: every control at least ~44px tall (Apple's minimum) so taps land */
+  @media(pointer:coarse){ .quit-btn,.cheat-btn,.corner-btn,.seg button,.next-btn{min-height:44px;}
+    .chip{min-height:40px;} .quit-btn{display:inline-flex;align-items:center;justify-content:flex-end;} }
+  .dbtns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:4px;}
+  .dbanner{border-radius:12px;padding:10px 12px;font-weight:600;font-size:14px;text-align:center;}
+  .dbanner.ok{background:#10230d;border:1px solid var(--green);color:var(--green);}
+  .dbanner.part{background:#1d1a0c;border:1px solid #8a7a2a;color:#d8c46a;}
+  .dbanner.up{background:#261705;border:1px solid var(--accent);color:var(--accent);}
+  .bigstreak{font-size:46px;font-weight:800;text-align:center;line-height:1;}
+  .dline{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 2px;border-bottom:1px solid #222;}
+  .dline:last-child{border-bottom:none;}
+  .tips-list{margin:0;padding-left:20px;line-height:1.5;font-size:15px;}
+  .tips-list li{margin-bottom:7px;}
+  .tips-check{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;}
+  .tips-check input{width:18px;height:18px;accent-color:var(--accent);}
+  /* ---- daily chronometer ----
+     A slim strip pinned to the top during a daily block. The practice and result
+     screens move down by its height so it never covers the topbar or a result card. */
+  .dclock{position:fixed;left:0;right:0;top:0;z-index:25;height:calc(54px + env(safe-area-inset-top));
+    padding:env(safe-area-inset-top) 12px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    background:#0d0d0d;border-bottom:1px solid #262626;font-size:13px;color:var(--muted);
+    white-space:nowrap;overflow:hidden;cursor:pointer;font-variant-numeric:tabular-nums;user-select:none;}
+  .dclock .l1,.dclock .l2{max-width:100%;overflow:hidden;text-overflow:ellipsis;}
+  .dclock .qtype{color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:.6px;font-size:12px;}
+  .dclock .qover,.dclock .qover b{color:var(--accent);}
+  .dclock .qhelp{background:var(--panel2);border:1px solid #444;color:var(--accent);border-radius:50%;
+    width:22px;height:22px;font-size:13px;font-weight:800;padding:0;margin-left:4px;line-height:20px;}
+  .dclock b{color:var(--text);font-weight:700;}
+  .dclock .pace{font-weight:700;}
+  .dclock .pace.ok{color:var(--green);}
+  .dclock .pace.slow{color:var(--accent);}
+  .dclock .pace.fast{color:#5c9dff;}
+  .dclock.paused{color:var(--accent);background:#1d1306;}
+  body.daily-on #practice,body.daily-on #chordPractice,body.daily-on #dronePractice,
+  body.daily-on #result,body.daily-on #chordResult,body.daily-on #droneResult,
+  body.daily-on #cheatSheet{top:calc(54px + env(safe-area-inset-top));}
+  body.daily-on .topbar{padding-top:10px;}
+  @media(max-width:520px){ .dclock{font-size:12px;gap:3px;} .dclock .wide{display:none;} }
+  @media(max-width:400px){ .cheat-btn .cs-txt{display:none;} }
+  .heat-wrap{margin-bottom:18px;}
+  .heat-wrap svg{width:100%;max-width:520px;height:auto;display:block;}
+  .heat-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--muted);margin-top:6px;}
+  .heat-legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;
+    margin-right:4px;vertical-align:-1px;background:var(--c);}
+</style>
+</head>
+<body>
+
+<div id="home" class="screen">
+  <div class="corner-group">
+    <button id="algoBtn" class="corner-btn">&#127919; Algorithm: Off</button>
+    <button id="statsBtn" class="corner-btn">&#128202; Stats</button>
+  </div>
+  <h1>Ear Practice</h1>
+  <p class="sub">Select a training mode</p>
+  <div class="mode-card daily-card">
+    <div class="info">
+      <div class="name">Daily Practice</div>
+      <div class="desc">Today's plan: drone, intervals and chords (~30 min). The app picks the key, the level and what to train.</div>
+      <div class="streak-line" id="homeStreak">&#128293; 0-day streak</div>
+    </div>
+    <button class="go-btn" id="dailyGo">GO</button>
+  </div>
+  <div class="mode-card" style="margin-top:14px;">
+    <div class="info">
+      <div class="name">Interval Training</div>
+      <div class="desc">Two notes are played. Identify the interval by ear.</div>
+    </div>
+    <button class="gear-btn" id="homeGear" title="Settings">&#9881;</button>
+    <button class="go-btn" id="homeGo">GO</button>
+  </div>
+  <div class="mode-card" style="margin-top:14px;">
+    <div class="info">
+      <div class="name">Chord Recognition</div>
+      <div class="desc">A guitar chord is played. Identify its type, then its root.</div>
+    </div>
+    <button class="gear-btn" id="chordGear" title="Settings">&#9881;</button>
+    <button class="go-btn" id="chordGo">GO</button>
+  </div>
+  <div class="mode-card" style="margin-top:14px;">
+    <div class="info">
+      <div class="name">Chord Progressions</div>
+      <div class="desc">Generate a random progression in any key or mode.</div>
+    </div>
+    <button class="gear-btn" id="progGear" title="Settings">&#9881;</button>
+    <button class="go-btn" id="progGo">GO</button>
+  </div>
+  <div class="mode-card" style="margin-top:14px;">
+    <div class="info">
+      <div class="name">Drone &middot; Scale Degrees</div>
+      <div class="desc">A drone holds the key. Name each note as a scale degree.</div>
+    </div>
+    <button class="gear-btn" id="droneGear" title="Settings">&#9881;</button>
+    <button class="gear-btn txt" id="droneOnly" title="Just the drone, no quiz &mdash; for improvising">Just drone</button>
+    <button class="go-btn" id="droneGo">GO</button>
+  </div>
+  <div class="mode-card coming" style="margin-top:14px;">
+    <div class="info">
+      <div class="name">More modes</div>
+      <div class="desc">Melodic dictation &mdash; coming soon.</div>
+    </div>
+    <button class="go-btn">GO</button>
+  </div>
+  <div class="instr-pick">
+    <div class="instr-label">Instrument &mdash; tap to preview</div>
+    <div class="seg" id="instrSeg">
+      <button data-instr="classic">Classic Guitar</button>
+      <button data-instr="electric">Electric Guitar</button>
+      <button data-instr="piano">Piano</button>
+      <button data-instr="steel">Steel-string Guitar</button>
+      <button data-instr="marimba">Marimba</button>
+      <button data-instr="organ">Organ</button>
+      <button data-instr="pad">Soft Pad</button>
+    </div>
+  </div>
+  <div class="app-ver" id="appVer"></div>
+</div>
+
+<div id="practice" class="screen hidden">
+  <div class="topbar">
+    <div class="score" id="scoreLbl">Score: 0 / 0</div>
+    <div class="title">Interval Identification</div>
+    <button class="quit-btn" id="quitBtn">Quit</button>
+  </div>
+  <div class="practice-body">
+    <div class="prompt" id="ivPrompt">What interval is played?</div>
+    <button class="play-btn" id="playBtn"><span class="tri">&#9654;</span> Play</button>
+    <div class="answers rootgrid hidden" id="ivRootAnswers"></div>
+    <div class="answers" id="answers"></div>
+  </div>
+</div>
+
+<div id="result" class="screen hidden">
+  <div class="result-card">
+    <div class="ricon" id="rIcon">&#10005;</div>
+    <h2 class="rtitle" id="rTitle">Wrong!</h2>
+    <div class="rans" id="rAns">Correct answer: &mdash;</div>
+    <div class="ryour hidden" id="rYour">Your answer: &mdash;</div>
+    <div class="rbtns">
+      <button class="play-btn small" id="rPlay"><span class="tri">&#9654;</span> Play</button>
+      <button class="next-btn" id="rNext">Next question</button>
+    </div>
+    <div class="viz-label">Score</div>
+    <div class="viz"><div id="staffBox"></div></div>
+    <div class="viz-label">Fretboard (lowest position)</div>
+    <div class="viz"><div id="fretBox"></div></div>
+  </div>
+</div>
+
+<div id="settings" class="screen hidden">
+  <div class="set-card">
+    <h2>Interval Training &mdash; Settings</h2>
+    <div class="set-group">
+      <div class="lbl">Intervals</div>
+      <div class="chips" id="ivChips"></div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Question Mode</div>
+      <div class="seg" id="stepSeg">
+        <button data-step="single">Interval only</button>
+        <button data-step="two">Root, then interval</button>
+      </div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Direction</div>
+      <div class="seg" id="dirSeg">
+        <button data-dir="asc">Ascending</button>
+        <button data-dir="desc">Descending</button>
+        <button data-dir="random">Random</button>
+        <button data-dir="harmonic">Harmonic</button>
+      </div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Tempo (BPM)</div>
+      <div class="row">
+        <input type="range" id="tempoRange" min="40" max="200" step="1">
+        <div class="tempo-val" id="tempoVal">80</div>
+      </div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Note Range</div>
+      <div class="row">
+        <select id="lowSel"></select>
+        <span style="color:var(--muted);">to</span>
+        <select id="highSel"></select>
+      </div>
+      <div class="set-hint" id="rangeHint"></div>
+    </div>
+    <div class="set-actions">
+      <button class="btn-cancel" id="setCancel">Cancel</button>
+      <button class="btn-save" id="setSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="stats" class="screen hidden">
+  <div class="set-card">
+    <h2>Your Stats</h2>
+    <div style="color:var(--muted);font-size:12px;margin:-8px 0 14px;">Accuracy per answer &mdash; the low bars are what to train.
+      An orange &#9679;n/10 means fewer than 10 attempts so far; the algorithm counts the missing ones as wrong and shows those more often.</div>
+    <div id="statsBody"></div>
+    <div class="xfer" id="xfer">
+      <div class="xh">Move progress between devices</div>
+      <div class="xhint">Each device keeps its own progress. <b>Export</b> here, then <b>Import</b> on the other device:
+        the two histories are merged (nothing is lost, the higher level wins, a day practised on both keeps the more complete session).</div>
+      <div class="xbtns">
+        <button class="btn-cancel" id="xExport">&#11014; Export file</button>
+        <button class="btn-cancel" id="xCopy">Copy as text</button>
+        <button class="btn-cancel" id="xImport">&#11015; Import file</button>
+        <button class="btn-cancel" id="xPaste">Paste text</button>
+      </div>
+      <div id="xPasteBox" class="hidden">
+        <textarea id="xText" rows="4" placeholder="Paste the exported text here" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        <button class="btn-save" id="xPasteGo">Read pasted text</button>
+      </div>
+      <div class="xmsg" id="xMsg"></div>
+      <button class="btn-cancel hidden" id="xUndo">Undo last import</button>
+      <input type="file" id="xFile" accept=".json,application/json,text/plain" hidden>
+    </div>
+    <div class="set-actions">
+      <button class="btn-cancel" id="statsReset">Reset stats</button>
+      <button class="btn-save" id="statsClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<div id="xDlg" class="xdlg hidden" role="dialog" aria-modal="true">
+  <div class="xcard"><div class="xh" id="xDlgTitle">Import progress?</div><div id="xDlgBody"></div>
+    <div class="set-actions"><button class="btn-cancel" id="xDlgNo">Cancel</button><button class="btn-save" id="xDlgYes">Merge into this device</button></div></div>
+</div>
+
+<div id="chordPractice" class="screen hidden">
+  <div class="topbar">
+    <div class="score" id="chordScore">Type 0/0 &middot; Root 0/0</div>
+    <div class="title">Chord Recognition</div>
+    <div class="top-right">
+      <button class="cheat-btn" id="cheatBtn">&#128203;<span class="cs-txt"> Cheat Sheet</span></button>
+      <button class="quit-btn" id="chordQuit">Quit</button>
+    </div>
+  </div>
+  <div class="practice-body">
+    <div class="prompt" id="chordPrompt">What chord type is played?</div>
+    <button class="play-btn" id="chordPlay"><span class="tri">&#9654;</span> Play</button>
+    <div class="answers" id="chordTypeAnswers"></div>
+    <div class="answers rootgrid hidden" id="chordRootAnswers"></div>
+  </div>
+</div>
+
+<div id="chordResult" class="screen hidden">
+  <div class="result-card">
+    <h2 class="rtitle" id="crTitle">Answer</h2>
+    <div class="rans" id="crAns">&mdash;</div>
+    <div class="ryour" id="crYour">&mdash;</div>
+    <div class="rbtns">
+      <button class="play-btn small" id="crPlay"><span class="tri">&#9654;</span> Play</button>
+      <button class="next-btn" id="crNext">Next chord</button>
+    </div>
+    <div class="viz-label">Chord notes</div>
+    <div class="viz"><div id="chordStaffBox"></div></div>
+    <div class="viz-label">Chord shape (lowest position)</div>
+    <div class="viz"><div id="chordFretBox"></div></div>
+  </div>
+</div>
+
+<div id="chordSettings" class="screen hidden">
+  <div class="set-card">
+    <h2>Chord Recognition &mdash; Settings</h2>
+    <div class="set-group">
+      <div class="lbl">Chord Types</div>
+      <div class="chips" id="chordChips"></div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Playback</div>
+      <div class="seg" id="chordPbSeg">
+        <button data-pb="strum">Strummed</button>
+        <button data-pb="arpeggio">Arpeggiated</button>
+      </div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Roots</div>
+      <div class="seg" id="chordRootSeg">
+        <button data-r="all">All 12</button>
+        <button data-r="natural">Natural only</button>
+      </div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Tempo (BPM)</div>
+      <div class="row">
+        <input type="range" id="chordTempoRange" min="40" max="200" step="1">
+        <div class="tempo-val" id="chordTempoVal">80</div>
+      </div>
+    </div>
+    <div class="set-actions">
+      <button class="btn-cancel" id="chordSetCancel">Cancel</button>
+      <button class="btn-save" id="chordSetSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="progPractice" class="screen hidden">
+  <div class="topbar">
+    <div class="score"></div>
+    <div class="title">Chord Progressions</div>
+    <button class="quit-btn" id="progQuit">Quit</button>
+  </div>
+  <div class="practice-body">
+    <div class="prog-scale" id="progScaleLbl">&mdash;</div>
+    <div class="prog-row" id="progRow"></div>
+    <div class="prog-seq" id="progSeq">&mdash;</div>
+    <div class="rbtns">
+      <button class="play-btn" id="progPlay"><span class="tri">&#9654;</span> Play</button>
+      <button class="next-btn" id="progRandom">Random</button>
+    </div>
+    <div class="prog-hint">Tap any chord to hear it on its own<span class="kbd-only"> &middot; Space plays &middot; &rarr; new progression</span></div>
+  </div>
+</div>
+
+<div id="progSettings" class="screen hidden">
+  <div class="set-card">
+    <h2>Chord Progressions &mdash; Settings</h2>
+    <div class="set-cols">
+      <div class="set-group">
+        <div class="lbl">Scale Types</div>
+        <div class="chips" id="progScaleChips"></div>
+      </div>
+      <div class="set-group">
+        <div class="lbl">Root Notes</div>
+        <div class="chips" id="progRootChips"></div>
+      </div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Progression</div>
+      <div class="chips" id="progChoiceChips"></div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Custom progression (roman numerals)</div>
+      <input type="text" id="progCustomInput" placeholder="e.g. I-vi-IV-V">
+      <div class="set-hint" id="progCustomHint"></div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Repeated chords <span style="text-transform:none;letter-spacing:0;">(applies to Random)</span></div>
+      <div class="seg" id="progUniqueSeg">
+        <button data-u="0">Allow repeats</button>
+        <button data-u="1">Each chord once</button>
+      </div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Number of chords <span style="text-transform:none;letter-spacing:0;">(used when Progression is Random)</span></div>
+      <div class="row">
+        <input type="range" id="progLenRange" min="2" max="12" step="1">
+        <div class="tempo-val" id="progLenVal">4</div>
+      </div>
+      <div class="set-hint" id="progLenHint"></div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Tempo (BPM)</div>
+      <div class="row">
+        <input type="range" id="progTempoRange" min="40" max="200" step="1">
+        <div class="tempo-val" id="progTempoVal">80</div>
+      </div>
+    </div>
+    <div class="set-actions">
+      <button class="btn-cancel" id="progSetCancel">Cancel</button>
+      <button class="btn-save" id="progSetSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="dronePractice" class="screen hidden">
+  <div class="topbar">
+    <div class="score" id="droneScore">Score: 0 / 0</div>
+    <div class="title" id="droneTitle">Drone</div>
+    <button class="quit-btn" id="droneQuit">Quit</button>
+  </div>
+  <div class="practice-body">
+    <div class="prog-scale" id="droneKeyLbl">&mdash;</div>
+    <div class="prompt" id="dronePrompt">Which scale degree is this?</div>
+    <div class="rbtns">
+      <button class="play-btn" id="dronePlay"><span class="tri">&#9654;</span> Play note</button>
+      <button class="next-btn" id="droneMute">Drone: On</button>
+    </div>
+    <div class="answers rootgrid" id="droneAnswers"></div>
+    <div class="prog-hint kbd" id="droneHint">Space replays the note &middot; keys 1&ndash;7 answer</div>
+  </div>
+</div>
+
+<div id="droneResult" class="screen hidden">
+  <div class="result-card">
+    <div class="ricon" id="dIcon">&#10005;</div>
+    <h2 class="rtitle" id="dTitle">Wrong!</h2>
+    <div class="rans" id="dAns">&mdash;</div>
+    <div class="ryour hidden" id="dYour">&mdash;</div>
+    <div class="rbtns">
+      <button class="play-btn small" id="dPlay"><span class="tri">&#9654;</span> Note</button>
+      <button class="play-btn small" id="dResolve"><span class="tri">&#9654;</span> Resolve to 1</button>
+      <button class="next-btn" id="dNext">Next note</button>
+    </div>
+    <div class="viz-label">Score (blue = tonic, red = the note)</div>
+    <div class="viz"><div id="dStaffBox"></div></div>
+    <div class="viz-label">Fretboard (lowest position)</div>
+    <div class="viz"><div id="dFretBox"></div></div>
+  </div>
+</div>
+
+<div id="droneSettings" class="screen hidden">
+  <div class="set-card">
+    <h2>Drone &mdash; Settings</h2>
+    <div class="set-group">
+      <div class="lbl">Key</div>
+      <div class="chips" id="droneKeyChips"></div>
+    </div>
+    <div class="set-group">
+      <div class="lbl">Scale degrees</div>
+      <div class="seg" id="droneSetSeg">
+        <button data-s="diatonic">Diatonic (1&ndash;7)</button>
+        <button data-s="chromatic">Chromatic (all 12)</button>
+      </div>
+    </div>
+    <div class="set-actions">
+      <button class="btn-cancel" id="droneSetCancel">Cancel</button>
+      <button class="btn-save" id="droneSetSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<div id="daily" class="screen hidden">
+  <div class="dcard" id="dailyCard"></div>
+</div>
+
+<div id="tips" class="screen hidden">
+  <div class="set-card" id="tipsCard"></div>
+</div>
+
+<div id="dailyClock" class="dclock hidden" title="Tap to pause / resume the clock"></div>
+
+<div id="cheatSheet" class="screen hidden">
+  <div class="set-card cheat-card">
+    <div class="seg cheat-tabs" id="cheatTabs"></div>
+    <div id="cheatBody"></div>
+    <div class="set-actions">
+      <button class="btn-save" id="cheatClose">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ===================== MUSIC MODEL ===================== */
+const SOLFEGE=['Do','Do#','Re','Re#','Mi','Fa','Fa#','Sol','Sol#','La','La#','Si'];
+const LETTER =['C','C','D','D','E','F','F','G','G','A','A','B'];
+const LETTERIDX={C:0,D:1,E:2,F:3,G:4,A:5,B:6};
+const SHARP  =[false,true,false,true,false,false,true,false,true,false,true,false];
+const OPEN=[40,45,50,55,59,64];      // 0=low E(6th) .. 5=high E(1st)
+const MAXFRET=15;
+const ABS_LOW=40, ABS_HIGH=76;       // E2 .. E5
+
+const INTERVALS=[
+  {iv:0,name:'Unison'},{iv:1,name:'Minor 2nd'},{iv:2,name:'Major 2nd'},
+  {iv:3,name:'Minor 3rd'},{iv:4,name:'Major 3rd'},{iv:5,name:'Perfect 4th'},
+  {iv:6,name:'Dim 5th'},{iv:7,name:'Perfect 5th'},{iv:8,name:'Minor 6th'},
+  {iv:9,name:'Major 6th'},{iv:10,name:'Minor 7th'},{iv:11,name:'Major 7th'},
+  {iv:12,name:'Octave'}
+];
+const NAME_BY_IV={};INTERVALS.forEach(o=>NAME_BY_IV[o.iv]=o.name);
+
+const freq   = m => 440*Math.pow(2,(m-69)/12);
+const solfege= m => SOLFEGE[((m%12)+12)%12];
+const sciName= m => LETTER[((m%12)+12)%12]+(SHARP[((m%12)+12)%12]?'#':'')+(Math.floor(m/12)-1);
+const isSharp= m => SHARP[((m%12)+12)%12];
+
+function fretPos(m){
+  let best=null;
+  for(let s=0;s<6;s++){const f=m-OPEN[s];
+    if(f>=0&&f<=MAXFRET&&(best===null||f<best.fret)) best={str:s,fret:f};}
+  return best;
+}
+function staffStep(m){ // written = sounding+12 (guitar treble-8 clef); step from bottom line E4
+  const w=m+12, pc=((w%12)+12)%12, oct=Math.floor(w/12)-1;
+  return oct*7+LETTERIDX[LETTER[pc]]-30; // E4 diatonic = 30
+}
+
+/* ===================== SCALES & PROGRESSIONS =====================
+   Chord qualities are DERIVED from each scale's intervals rather than hardcoded, so a
+   new mode only needs its interval list. Note names are spelled properly for the key
+   (C minor gives Eb/Ab/Bb, not D#/G#/A#) by taking one letter per scale degree and
+   adding whatever accidental that letter needs. */
+const SCALES={
+  major     :{name:'Major',         iv:[0,2,4,5,7,9,11]},
+  minor     :{name:'Natural Minor', iv:[0,2,3,5,7,8,10]},
+  dorian    :{name:'Dorian',        iv:[0,2,3,5,7,9,10]},
+  phrygian  :{name:'Phrygian',      iv:[0,1,3,5,7,8,10]},
+  lydian    :{name:'Lydian',        iv:[0,2,4,6,7,9,11]},
+  mixolydian:{name:'Mixolydian',    iv:[0,2,4,5,7,9,10]},
+  locrian   :{name:'Locrian',       iv:[0,1,3,5,6,8,10]}
+};
+const SCALE_ORDER=['major','minor','dorian','phrygian','lydian','mixolydian','locrian'];
+const ROMAN_NUM=['I','II','III','IV','V','VI','VII'];
+const MAJOR_REF=[0,2,4,5,7,9,11];
+const NOTE_LETTERS=['C','D','E','F','G','A','B'];
+const LETTER_PC=[0,2,4,5,7,9,11];
+// Preferred tonic spelling: flat-leaning for major-ish keys, sharp-leaning for minor-ish.
+const SPELL_MAJOR={0:[0,0],1:[1,-1],2:[1,0],3:[2,-1],4:[2,0],5:[3,0],6:[3,1],7:[4,0],8:[5,-1],9:[5,0],10:[6,-1],11:[6,0]};
+const SPELL_MINOR={0:[0,0],1:[0,1],2:[1,0],3:[2,-1],4:[2,0],5:[3,0],6:[3,1],7:[4,0],8:[4,1],9:[5,0],10:[6,-1],11:[6,0]};
+const ACC_TEXT={'-2':'bb','-1':'b','0':'','1':'#','2':'##'};
+const CHORD_SUFFIX={maj:'',min:'m',dim:'dim',aug:'aug'};
+const PROG_PRESETS=[
+  {key:'I-IV-V',      label:'I – IV – V',      degrees:[0,3,4]},
+  {key:'I-IV-V-I',    label:'I – IV – V – I',  degrees:[0,3,4,0]},
+  {key:'I-V-vi-IV',   label:'I – V – vi – IV', degrees:[0,4,5,3]},
+  {key:'vi-IV-I-V',   label:'vi – IV – I – V', degrees:[5,3,0,4]},
+  {key:'I-vi-IV-V',   label:'I – vi – IV – V', degrees:[0,5,3,4]},
+  {key:'ii-V-I',      label:'ii – V – I',      degrees:[1,4,0]},
+  {key:'I-iii-IV-V',  label:'I – iii – IV – V',degrees:[0,2,3,4]},
+  {key:'blues12',     label:'12-bar blues',    degrees:[0,0,0,0,3,3,0,0,4,3,0,4]}
+];
+// Quality of the triad stacked on a scale degree.
+function degreeTriad(iv,d){
+  const r=iv[d], i3=mod(iv[(d+2)%7]-r,12), i5=mod(iv[(d+4)%7]-r,12);
+  if(i3===4&&i5===7) return 'maj';
+  if(i3===3&&i5===7) return 'min';
+  if(i3===3&&i5===6) return 'dim';
+  if(i3===4&&i5===8) return 'aug';
+  return 'maj';
+}
+function romanFor(iv,d){
+  const diff=mod(iv[d]-MAJOR_REF[d],12);
+  const acc = diff===11?'♭' : diff===1?'♯' : '';
+  const q=degreeTriad(iv,d);
+  let n=ROMAN_NUM[d];
+  if(q==='min'||q==='dim') n=n.toLowerCase();
+  if(q==='dim') n+='°';
+  if(q==='aug') n+='+';
+  return acc+n;
+}
+/* Pick how to spell the tonic. Rather than a fixed table, try every enharmonic spelling
+   and keep the one that makes the WHOLE scale simplest: fewest double accidentals, then
+   fewest accidentals overall, then the conventional choice. This lands on the standard
+   names for ordinary keys (Db major, C# minor) and automatically avoids unwritable ones
+   — e.g. Eb Locrian would need Bbb, so D# Locrian is used instead. */
+function tonicSpelling(rootPc,scaleKey){
+  const iv=(SCALES[scaleKey]||SCALES.major).iv;
+  const pc=mod(rootPc,12);
+  const accOf=(target,li)=>{let a=mod(target-LETTER_PC[li],12); return a>6?a-12:a;};
+  const cands=[];
+  for(let li=0;li<7;li++){ const a=accOf(pc,li); if(Math.abs(a)<=1) cands.push([li,a]); }
+  if(!cands.length) return [0,0];
+  const q=degreeTriad(iv,0);
+  const pref=((q==='maj'||q==='aug')?SPELL_MAJOR:SPELL_MINOR)[pc];
+  let best=null;
+  cands.forEach(c=>{
+    let maxA=0,sum=0;
+    for(let d=0;d<7;d++){
+      const a=Math.abs(accOf(mod(pc+iv[d],12),(c[0]+d)%7));
+      if(a>maxA) maxA=a; sum+=a;
+    }
+    const notPref=(pref&&pref[0]===c[0]&&pref[1]===c[1])?0:1;
+    const score=maxA*1000+sum*10+notPref;
+    if(!best||score<best.score) best={c,score};
+  });
+  return best.c;
+}
+// Name of the chord on degree d, spelled for the key.
+function degreeNoteName(rootPc,scaleKey,d){
+  const iv=(SCALES[scaleKey]||SCALES.major).iv;
+  const [rootLetter]=tonicSpelling(rootPc,scaleKey);
+  const li=(rootLetter+d)%7;
+  const target=mod(rootPc+iv[d],12);
+  let acc=mod(target-LETTER_PC[li],12); if(acc>6) acc-=12;
+  return NOTE_LETTERS[li]+(ACC_TEXT[String(acc)]!==undefined?ACC_TEXT[String(acc)]:'');
+}
+function keyDisplayName(rootPc,scaleKey){
+  const [li,acc]=tonicSpelling(rootPc,scaleKey);
+  return NOTE_LETTERS[li]+(ACC_TEXT[String(acc)]||'')+' '+((SCALES[scaleKey]||SCALES.major).name);
+}
+const ROMAN_MAP={i:0,ii:1,iii:2,iv:3,v:4,vi:5,vii:6};
+function parseProgression(str){
+  if(typeof str!=='string') return null;
+  const toks=str.split(/[\s,\-–—|/]+/).filter(Boolean);
+  const out=[];
+  for(const t of toks){
+    const m=t.match(/^[b#♭♯]?([ivIV]+)/);
+    if(!m) return null;
+    const d=ROMAN_MAP[m[1].toLowerCase()];
+    if(d===undefined) return null;
+    out.push(d);
+  }
+  return out.length?out.slice(0,16):null;
+}
+
+/* ===================== SETTINGS ===================== */
+const DEFAULTS={intervals:INTERVALS.map(o=>o.iv),direction:'asc',tempo:80,low:ABS_LOW,high:ABS_HIGH,instrument:'classic',
+  intervalSteps:'single',smartPractice:false,
+  chordTypes:['maj','min','dim','aug','dom7','maj7','min7'],chordPlayback:'strum',chordRoots:'all',
+  progScales:['major','minor'],progRoots:[0,1,2,3,4,5,6,7,8,9,10,11],progLength:4,
+  progChoice:'random',progCustom:'I-IV-V',progUnique:false,
+  droneKey:4,droneSet:'diatonic'};
+/* Every value the question generators rely on is validated here, so an excluded /
+   corrupted / hand-edited setting can never produce an impossible question. The
+   generators may then assume: intervals are real semitone values (>=2 of them),
+   low<high spanning at least an octave inside the instrument, and chordTypes are
+   real chord keys. */
+const VALID_IVS=new Set(INTERVALS.map(o=>o.iv));
+const VALID_INSTRUMENTS=['classic','electric','piano','steel','marimba','organ','pad'];
+function sanitizeSettings(raw){
+  const o=Object.assign({},DEFAULTS,(raw&&typeof raw==='object')?raw:{});
+  let ivs=Array.isArray(o.intervals)?o.intervals.filter(v=>Number.isInteger(v)&&VALID_IVS.has(v)):[];
+  ivs=[...new Set(ivs)].sort((a,b)=>a-b);
+  o.intervals = ivs.length>=2 ? ivs : DEFAULTS.intervals.slice();
+  let lo=Number.isInteger(o.low)?o.low:DEFAULTS.low, hi=Number.isInteger(o.high)?o.high:DEFAULTS.high;
+  lo=Math.min(Math.max(lo,ABS_LOW),ABS_HIGH); hi=Math.min(Math.max(hi,ABS_LOW),ABS_HIGH);
+  if(hi-lo<12){ lo=DEFAULTS.low; hi=DEFAULTS.high; }   // must span >= 1 octave
+  o.low=lo; o.high=hi;
+  const t=Number(o.tempo); o.tempo=(isFinite(t)&&t>=40&&t<=200)?Math.round(t):DEFAULTS.tempo;
+  if(['asc','desc','random','harmonic'].indexOf(o.direction)<0) o.direction=DEFAULTS.direction;
+  if(['single','two'].indexOf(o.intervalSteps)<0) o.intervalSteps=DEFAULTS.intervalSteps;
+  if(['strum','arpeggio'].indexOf(o.chordPlayback)<0) o.chordPlayback=DEFAULTS.chordPlayback;
+  if(['all','natural'].indexOf(o.chordRoots)<0) o.chordRoots=DEFAULTS.chordRoots;
+  if(VALID_INSTRUMENTS.indexOf(o.instrument)<0) o.instrument=DEFAULTS.instrument;
+  let ct=Array.isArray(o.chordTypes)?o.chordTypes.filter(k=>DEFAULTS.chordTypes.indexOf(k)>=0):[];
+  ct=[...new Set(ct)];
+  o.chordTypes = ct.length>=1 ? ct : DEFAULTS.chordTypes.slice();
+  o.smartPractice=!!o.smartPractice;
+  // progression mode
+  let ps=Array.isArray(o.progScales)?o.progScales.filter(k=>SCALE_ORDER.indexOf(k)>=0):[];
+  ps=[...new Set(ps)];
+  o.progScales = ps.length>=1 ? ps : DEFAULTS.progScales.slice();
+  let pr=Array.isArray(o.progRoots)?o.progRoots.filter(v=>Number.isInteger(v)&&v>=0&&v<=11):[];
+  pr=[...new Set(pr)].sort((a,b)=>a-b);
+  o.progRoots = pr.length>=1 ? pr : DEFAULTS.progRoots.slice();
+  const pl=Math.floor(Number(o.progLength));
+  o.progLength=(isFinite(pl)&&pl>=2&&pl<=12)?pl:DEFAULTS.progLength;
+  const validChoice=['random','custom'].concat(PROG_PRESETS.map(p=>p.key));
+  if(validChoice.indexOf(o.progChoice)<0) o.progChoice=DEFAULTS.progChoice;
+  if(typeof o.progCustom!=='string'||!parseProgression(o.progCustom)) o.progCustom=DEFAULTS.progCustom;
+  o.progUnique=!!o.progUnique;
+  // drone mode
+  o.droneKey=(Number.isInteger(o.droneKey)&&o.droneKey>=0&&o.droneKey<=11)?o.droneKey:DEFAULTS.droneKey;
+  if(['diatonic','chromatic'].indexOf(o.droneSet)<0) o.droneSet=DEFAULTS.droneSet;
+  return o;
+}
+/* Daily Practice runs on temporary, in-memory overrides of these settings (its own
+   intervals, chord types, direction...). While an override is active the user's own
+   settings wait in settingsBackup and saveSettings() refuses to write, so a daily
+   session can never overwrite what the user chose for free practice. */
+let settingsBackup=null;
+function pushSettings(over){
+  if(!settingsBackup) settingsBackup=settings;
+  settings=sanitizeSettings(Object.assign({},settingsBackup,over));
+}
+function popSettings(){ if(settingsBackup){ settings=settingsBackup; settingsBackup=null; } }
+let settings=loadSettings();
+function loadSettings(){
+  try{ return sanitizeSettings(JSON.parse(localStorage.getItem('earPracticeSettings'))); }
+  catch(e){ return Object.assign({},DEFAULTS); }
+}
+function saveSettings(){
+  if(settingsBackup) return;   // a daily-practice override is active: never persist it
+  settings=sanitizeSettings(settings); // never persist an invalid state
+  try{localStorage.setItem('earPracticeSettings',JSON.stringify(settings));}catch(e){}
+}
+
+/* accuracy stats, persisted */
+const STAT_CATS=['intervalIv','intervalRoot','intervalRootOct','chordType','chordRoot','chordShape','droneDegree'];
+const RECENT_N=10; // adaptive weighting looks at the last N attempts only
+/* Stats drive every ranking, so they get the same treatment as settings: validated on
+   load and before each save. After this, the weighting code may assume each entry has
+   integer 0 <= c <= t and a history of at most RECENT_N strict 0/1 values — so a score
+   can only ever land in 0..1 and n in 0..RECENT_N. */
+function sanitizeStats(raw){
+  const out={}; STAT_CATS.forEach(c=>out[c]={});
+  if(!raw||typeof raw!=='object') return out;
+  STAT_CATS.forEach(cat=>{
+    const src=raw[cat];
+    if(!src||typeof src!=='object') return;
+    Object.keys(src).forEach(key=>{
+      const e=src[key];
+      if(!e||typeof e!=='object') return;
+      let hist=Array.isArray(e.hist)?e.hist.filter(v=>v===0||v===1):[];
+      if(hist.length>RECENT_N) hist=hist.slice(-RECENT_N);
+      let t=Math.floor(Number(e.t)); if(!isFinite(t)||t<0) t=0;
+      let c=Math.floor(Number(e.c)); if(!isFinite(c)||c<0) c=0;
+      if(c>t) c=t;                              // can't be right more often than asked
+      if(hist.length>t){ t=hist.length; c=Math.min(Math.max(c,hist.reduce((a,b)=>a+b,0)),t); }
+      if(t===0&&hist.length===0) return;        // nothing worth keeping
+      out[cat][String(key)]={c,t,hist};
+    });
+  });
+  return out;
+}
+let stats=loadStats();
+function loadStats(){
+  try{ return sanitizeStats(JSON.parse(localStorage.getItem('earPracticeStats'))); }
+  catch(e){ const o={}; STAT_CATS.forEach(c=>o[c]={}); return o; }
+}
+function saveStats(){
+  try{localStorage.setItem('earPracticeStats',JSON.stringify(stats));}catch(e){}
+}
+function recordStat(cat,key,correct){
+  if(typeof dailyTally==='function') dailyTally(cat,key,correct);
+  if(!stats[cat]) stats[cat]={};
+  const e=stats[cat][key]||(stats[cat][key]={c:0,t:0});
+  e.t++; if(correct) e.c++;
+  if(!Array.isArray(e.hist)) e.hist=[];
+  e.hist.push(correct?1:0);
+  if(e.hist.length>RECENT_N) e.hist=e.hist.slice(-RECENT_N);
+  saveStats();
+}
+
+/* ===================== ADAPTIVE WEIGHTING =====================
+   Rank items by recent correctness (rank 1 = most often correct ... rank N = least).
+   Weight = rank, so P(rank r) = r / (1+2+...+N). For N=13 that is r/91, i.e. a base
+   probability of 2/(N+1) = 14.29% times the multiplier rank/13 — the weakest item is
+   13x more likely than the strongest.
+
+   The score is ALWAYS out of the last RECENT_N (10) attempts: any of those 10 slots
+   not yet used counts as wrong. So an item answered 5/5 correct scores 5/10 = 50%,
+   and an item never shown scores 0% — which gently pushes rarely-seen items forward
+   until they have a full 10-question track record. */
+function statEntry(cat,key){
+  const e=stats[cat]&&stats[cat][key];
+  let c=0,n=0;
+  if(e){
+    if(Array.isArray(e.hist)&&e.hist.length){
+      n=e.hist.length; c=e.hist.reduce((a,b)=>a+b,0);
+    }else if(e.t>0){                       // legacy data (pre-history)
+      n=Math.min(e.t,RECENT_N); c=(e.c/e.t)*n;
+    }
+  }
+  return {pct:c/RECENT_N, n}; // unused slots in the window count as wrong
+}
+// items: [{key, statKey}] -> [{key, w}]
+function rankedWeights(items,cat){
+  const N=items.length; if(!N) return [];
+  const info=items.map((it,i)=>Object.assign({idx:i},it,statEntry(cat,it.statKey)));
+  // No information at all (e.g. fresh profile): stay uniform instead of inventing a bias.
+  const f=info[0];
+  if(info.every(o=>o.pct===f.pct && o.n===f.n)) return items.map(it=>({key:it.key,w:1}));
+  // best first: higher score ; tie -> more attempts = better learned ; then stable
+  const order=info.slice().sort((a,b)=> b.pct-a.pct || b.n-a.n || a.idx-b.idx);
+  const w=new Array(N);
+  order.forEach((o,i)=>{ w[o.idx]=i+1; });
+  return items.map((it,i)=>({key:it.key,w:w[i]}));
+}
+function weightedPick(items){
+  if(!Array.isArray(items)||!items.length) return undefined; // caller must handle
+  let tot=0; for(const it of items) tot+=it.w;
+  if(!(tot>0)) return items[Math.floor(Math.random()*items.length)].key;
+  let r=Math.random()*tot;
+  for(const it of items){ r-=it.w; if(r<=0) return it.key; }
+  return items[items.length-1].key;
+}
+
+/* ===================== AUDIO (in-app synthesis) ===================== */
+let actx=null;
+function ac(){ if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)(); return actx; }
+
+// per-instrument voice config
+const INSTRUMENTS={
+  // warm nylon/acoustic: softened excitation, quicker warm decay, rolled-off highs
+  classic :{type:'ks', damp:0.9930, prefilter:7, lp:3000, q:0.4, gain:0.95},
+  // brighter, longer sustain, more highs
+  electric:{type:'ks', damp:0.9972, prefilter:1, lp:5800, q:0.9, gain:0.80},
+  // struck-string additive tone
+  piano   :{type:'piano',              lp:6500, q:0.3, gain:0.85},
+  // steel-string acoustic: unfiltered (bright) pluck, long sustain, open top end
+  steel   :{type:'ks', damp:0.9962, prefilter:0, lp:7000, q:0.5, gain:0.62},
+  // marimba: decaying fundamental + 4x partial, short and woody
+  marimba :{type:'marimba',            lp:6000, q:0.3, gain:1.15},
+  // organ: additive, sustained, soft attack
+  organ   :{type:'organ',              lp:5000, q:0.3, gain:0.42},
+  // soft pad / strings: detuned band-limited saws, slow attack, low-passed
+  pad     :{type:'pad',                lp:2200, q:0.4, gain:1.25}
+};
+const INSTRUMENT_LABELS={classic:'Classic Guitar',electric:'Electric Guitar',piano:'Piano',
+  steel:'Steel-string Guitar',marimba:'Marimba',organ:'Organ',pad:'Soft Pad'};
+
+function makeBuffer(ctx,dur,render){
+  const sr=ctx.sampleRate, len=Math.floor(sr*dur);
+  const buf=ctx.createBuffer(1,len,sr), d=buf.getChannelData(0);
+  render(d,sr,len);
+  const fade=Math.min(len,Math.floor(sr*0.02));      // avoid end click
+  for(let i=0;i<fade;i++) d[len-1-i]*=i/fade;
+  return buf;
+}
+// Karplus-Strong string. prefilter passes soften the pluck (more = mellower/acoustic).
+function ksRender(freq,damp,prefilter){
+  return (d,sr,len)=>{
+    const N=Math.max(2,Math.round(sr/freq));
+    const line=new Float32Array(N);
+    for(let i=0;i<N;i++) line[i]=Math.random()*2-1;
+    for(let p=0;p<prefilter;p++){
+      let prev=line[N-1];
+      for(let i=0;i<N;i++){const cur=line[i]; line[i]=0.5*(cur+prev); prev=cur;}
+    }
+    let idx=0;
+    for(let i=0;i<len;i++){
+      const cur=line[idx], nxt=line[(idx+1)%N];
+      d[i]=cur;
+      line[idx]=0.5*(cur+nxt)*damp;
+      idx=(idx+1)%N;
+    }
+  };
+}
+// Additive struck-string piano. Constants precomputed; decay & sine advanced incrementally
+// (no sqrt/pow/exp in the sample loop) so a chord renders fast enough for phones.
+function pianoRender(freq){
+  return (d,sr,len)=>{
+    const P=5, B=0.0004, twoPi=2*Math.PI;
+    const amp=new Float32Array(P), dstep=new Float32Array(P), dphi=new Float32Array(P),
+          dec=new Float32Array(P), phi=new Float32Array(P);
+    for(let n=1;n<=P;n++){const k=n-1, fn=freq*n*Math.sqrt(1+B*n*n);
+      amp[k]=Math.pow(1/n,1.2); dstep[k]=Math.exp(-(2.3+n*0.85)/sr); dphi[k]=twoPi*fn/sr; dec[k]=1;}
+    const hammer=Math.max(1,Math.floor(sr*0.006)), atkN=Math.max(1,sr*0.004);
+    for(let i=0;i<len;i++){
+      let s=0;
+      for(let k=0;k<P;k++){ s+=amp[k]*dec[k]*Math.sin(phi[k]); dec[k]*=dstep[k]; phi[k]+=dphi[k]; }
+      if(i<hammer) s+=(Math.random()*2-1)*0.5*(1-i/hammer);
+      d[i]=s*(i<atkN?i/atkN:1)*0.28;
+    }
+  };
+}
+// Marimba: struck bar = fast-decaying fundamental plus its 4th partial (decays faster).
+function marimbaRender(freq){
+  return (d,sr,len)=>{
+    const parts=[[1,1.0,5.5],[4,0.32,17]], twoPi=2*Math.PI, atkN=Math.max(1,sr*0.002);
+    const P=parts.length, amp=new Float32Array(P), dstep=new Float32Array(P), dphi=new Float32Array(P),
+          dec=new Float32Array(P), phi=new Float32Array(P);
+    parts.forEach(([n,a,rate],k)=>{ amp[k]=(n*freq<sr*0.45)?a:0; dstep[k]=Math.exp(-rate/sr); dphi[k]=twoPi*freq*n/sr; dec[k]=1; });
+    for(let i=0;i<len;i++){
+      let s=0;
+      for(let k=0;k<P;k++){ s+=amp[k]*dec[k]*Math.sin(phi[k]); dec[k]*=dstep[k]; phi[k]+=dphi[k]; }
+      d[i]=s*(i<atkN?i/atkN:1)*0.3;
+    }
+  };
+}
+/* Sustained tones (organ, pad) read a one-cycle wavetable built from band-limited
+   harmonics, so the sample loop is just a lookup + interpolation (cheap on phones) and
+   the pitch is exact. detune: list of voices in cents (pad = 3 detuned voices). */
+function tableRender(freq,partials,detune,attack,release){
+  return (d,sr,len)=>{
+    const T=2048, tab=new Float32Array(T+1), top=Math.min(sr*0.45,7000);
+    let norm=0;
+    for(const [n,a] of partials){ if(n*freq>top) continue; norm+=a;
+      for(let i=0;i<=T;i++) tab[i]+=a*Math.sin(2*Math.PI*n*i/T); }
+    if(norm>0) for(let i=0;i<=T;i++) tab[i]/=norm;
+    const inc=detune.map(c=>freq*Math.pow(2,c/1200)*T/sr), ph=detune.map((_,k)=>k*T/3), V=inc.length;
+    const aN=Math.max(1,attack*sr), rN=Math.max(1,release*sr);
+    for(let i=0;i<len;i++){
+      let s=0;
+      for(let k=0;k<V;k++){ const p=ph[k], j=p|0; s+=tab[j]+(tab[j+1]-tab[j])*(p-j); let np=p+inc[k]; if(np>=T) np-=T; ph[k]=np; }
+      const env=Math.min(1,i/aN,(len-i)/rN);
+      d[i]=s/V*env*0.5;
+    }
+  };
+}
+const ORGAN_PARTIALS=[[1,1],[2,0.6],[3,0.35],[4,0.25],[6,0.12],[8,0.08]];
+const PAD_PARTIALS=Array.from({length:24},(_,i)=>[i+1,1/(i+1)]);     // sawtooth
+function renderFor(cfg,f){
+  switch(cfg.type){
+    case 'piano':   return pianoRender(f);
+    case 'marimba': return marimbaRender(f);
+    case 'organ':   return tableRender(f,ORGAN_PARTIALS,[0],0.03,0.12);
+    case 'pad':     return tableRender(f,PAD_PARTIALS,[-9,0,9],0.18,0.25);
+    default:        return ksRender(f,cfg.damp,cfg.prefilter);
+  }
+}
+// One-time audio unlock for mobile (must run inside a user gesture).
+/* iPhone audio. Three things stop Web Audio from sounding on iOS:
+   1. It only starts inside a real tap (touchend / click), so every tap retries until
+      the context is actually running.
+   2. The ring/silent switch mutes Web Audio unless the page plays as "media". iOS 17+
+      has navigator.audioSession for that; older iOS needs a looping silent <audio>
+      element started inside a tap, which moves the page into the media category.
+   3. Locking the screen or a call leaves it "interrupted" (resumeAudioIfNeeded). */
+let audioUnlocked=false, silentEl=null;
+function setMediaAudioSession(){
+  try{ if(navigator.audioSession&&navigator.audioSession.type!=='playback') navigator.audioSession.type='playback'; }catch(e){}
+}
+function silentWavUrl(){
+  const sr=8000, n=sr/2, buf=new ArrayBuffer(44+n), v=new DataView(buf);
+  const w=(o,str)=>{ for(let i=0;i<str.length;i++) v.setUint8(o+i,str.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4,36+n,true); w(8,'WAVE'); w(12,'fmt '); v.setUint32(16,16,true);
+  v.setUint16(20,1,true); v.setUint16(22,1,true); v.setUint32(24,sr,true); v.setUint32(28,sr,true);
+  v.setUint16(32,1,true); v.setUint16(34,8,true); w(36,'data'); v.setUint32(40,n,true);
+  for(let i=0;i<n;i++) v.setUint8(44+i,128);                // 8-bit silence
+  return URL.createObjectURL(new Blob([buf],{type:'audio/wav'}));
+}
+function startSilentLoop(){
+  if(navigator.audioSession) return;                         // not needed on iOS 17+
+  try{
+    if(!silentEl){
+      silentEl=document.createElement('audio');
+      silentEl.setAttribute('playsinline',''); silentEl.setAttribute('x-webkit-airplay','deny');
+      silentEl.loop=true; silentEl.preload='auto'; silentEl.src=silentWavUrl();
+    }
+    if(silentEl.paused){ const pr=silentEl.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
+  }catch(e){}
+}
+function unlockAudio(){
+  setMediaAudioSession();
+  let ctx; try{ ctx=ac(); }catch(e){ return; }
+  if(ctx.state!=='running'){
+    try{ const pr=ctx.resume(); if(pr&&pr.catch) pr.catch(()=>{}); }catch(e){}
+    // a silent buffer played inside the tap is what really unlocks older iOS
+    try{const b=ctx.createBuffer(1,1,ctx.sampleRate),src=ctx.createBufferSource();
+      src.buffer=b; src.connect(ctx.destination); src.start(0);}catch(e){}
+  }
+  startSilentLoop();
+  audioUnlocked=true;
+}
+function playNote(f,when,dur,gainMul){
+  let ctx; try{ ctx=ac(); }catch(e){ return; }
+  dur=Math.min(dur,1.3); // cap buffer length: decay has faded by here, keeps synthesis cheap
+  const cfg=INSTRUMENTS[settings.instrument]||INSTRUMENTS.classic;
+  const render=renderFor(cfg,f);
+  const src=ctx.createBufferSource(); src.buffer=makeBuffer(ctx,dur,render);
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=cfg.lp; lp.Q.value=cfg.q;
+  const g=ctx.createGain(); g.gain.value=(gainMul||1)*cfg.gain;
+  src.connect(lp); lp.connect(g); g.connect(ctx.destination);
+  src.onended=()=>{ try{ src.disconnect(); lp.disconnect(); g.disconnect(); }catch(e){} };
+  src.start(when);
+}
+function previewInstrument(){
+  let ctx; try{ ctx=ac(); }catch(e){ return; }
+  if(ctx.state==='suspended') ctx.resume();
+  playNote(freq(57),ctx.currentTime+0.03,1.6,0.85); // A3 sample
+}
+function playCurrent(){
+  if(!current) return;
+  let ctx; try{ ctx=ac(); }catch(e){ return; }
+  if(ctx.state==='suspended') ctx.resume();
+  const beat=60/settings.tempo, t0=ctx.currentTime+0.06;
+  const f1=freq(current.root), f2=freq(current.second);
+  if(current.harmonic){
+    playNote(f1,t0,beat*2.4,0.9); playNote(f2,t0,beat*2.4,0.9);
+  }else{
+    playNote(f1,t0,beat*1.05,1.0); playNote(f2,t0+beat,beat*2.4,1.0);
+  }
+}
+
+/* ===================== QUESTION GENERATION ===================== */
+let current=null;
+function rint(a,b){return a+Math.floor(Math.random()*(b-a+1));}
+/* Weighted pick: interval -> root pitch class -> octave, each by its own ranking.
+   Only feasible combinations (inside the note range) are ever considered, and any
+   problem returns null so generate() falls back to the plain uniform picker. */
+/* Daily Practice limits which root notes can come up (its root ladder); null = all. */
+let ivRootPcs=null;
+const rootOk=m=>!ivRootPcs||ivRootPcs.includes(((m%12)+12)%12);
+// interval -> reachable root notes for one direction within the note range
+function ivFeasible(genDir,allowed,low,high){
+  let roots=[];
+  if(genDir==='asc'){ const rMax=Math.max(low,high-6); for(let m=low;m<=rMax;m++) roots.push(m); }
+  else { const rMin=Math.min(high,low+6); for(let m=rMin;m<=high;m++) roots.push(m); }
+  roots=roots.filter(rootOk);
+  const feas=new Map();
+  allowed.forEach(iv=>{
+    const rs=roots.filter(m=> genDir==='asc' ? (m+iv<=high) : (m-iv>=low));
+    if(rs.length) feas.set(iv,rs);
+  });
+  return feas;
+}
+// Daily session: pick the direction (up / down / together) at random, but when an item
+// still short today can only be reached in another direction (narrow note range), switch
+// to a direction that reaches it, with the same quota pressure as quotaPick.
+function pickIvDirection(){
+  const dir=MIX_DIRS[Math.floor(Math.random()*MIX_DIRS.length)];
+  const rq=quotaCtx('roots'), iq=quotaCtx('intervals');
+  if(!rq||!iq||(!rq.deficit&&!iq.deficit)) return dir;
+  const allowed=settings.intervals.slice();
+  const reach=d=>{ const f=ivFeasible(d==='harmonic'?'asc':d,allowed,settings.low,settings.high), got=new Set();
+    f.forEach((rs,iv)=>{ if(iq.need(NAME_BY_IV[iv])>0) got.add('i'+iv); rs.forEach(m=>{ const pc=mod(m,12); if(rq.need(SOLFEGE[pc])>0) got.add('r'+pc); }); });
+    return got; };
+  const all=new Set(), per={};
+  MIX_DIRS.forEach(d=>{ per[d]=reach(d); per[d].forEach(x=>all.add(x)); });
+  const missing=[...all].filter(x=>!per[dir].has(x)).length;
+  if(!missing) return dir;
+  const p=Math.min(1,Math.max(rq.deficit/rq.left,iq.deficit/iq.left)*2);
+  if(Math.random()>=p) return dir;
+  return MIX_DIRS.slice().sort((a,b)=>per[b].size-per[a].size)[0];
+}
+function smartPick(genDir,allowed,low,high){
+  const feas=ivFeasible(genDir,allowed,low,high);
+  if(!feas.size) return null;
+  let ivKeys=[...feas.keys()];
+  // Daily session: when the root quota must be served now, only intervals that can
+  // reach one of the roots still short today are allowed.
+  const rq=quotaCtx('roots');
+  if(rq&&rq.mustServe()){
+    const ok=ivKeys.filter(v=>feas.get(v).some(m=>rq.need(SOLFEGE[((m%12)+12)%12])>0));
+    const iq=quotaCtx('intervals'), both=iq?ok.filter(v=>iq.need(NAME_BY_IV[v])>0):[];
+    if(both.length) ivKeys=both;             // one question serves both quotas
+    else if(ok.length) ivKeys=ok;
+  }
+  const iv=quotaPick('intervals',rankedWeights(ivKeys.map(v=>({key:v,statKey:NAME_BY_IV[v]})),'intervalIv'),NAME_BY_IV);
+  const cands=feas.get(iv); if(!cands||!cands.length) return null;
+  const pcs=[...new Set(cands.map(m=>((m%12)+12)%12))];
+  const pc=quotaPick('roots',rankedWeights(pcs.map(p=>({key:p,statKey:SOLFEGE[p]})),'intervalRoot'),SOLFEGE);
+  const octs=cands.filter(m=>((m%12)+12)%12===pc);
+  if(!octs.length) return null;
+  const root=weightedPick(rankedWeights(octs.map(m=>({key:m,statKey:sciName(m)})),'intervalRootOct'));
+  if(typeof root!=='number'||typeof iv!=='number') return null;
+  return {root,iv};
+}
+function generate(){
+  const low=settings.low, high=settings.high;
+  let dir=settings.direction;
+  if(dir==='random') dir=Math.random()<0.5?'asc':'desc';
+  const genDir=(dir==='harmonic')?'asc':dir;
+  const allowed=settings.intervals.slice().sort((a,b)=>a-b);
+  let root,second,iv,av;
+  if(settings.smartPractice){
+    const p=smartPick(genDir,allowed,low,high);
+    if(p){
+      current={root:p.root,second:genDir==='asc'?p.root+p.iv:p.root-p.iv,iv:p.iv,
+        name:NAME_BY_IV[p.iv],harmonic:settings.direction==='harmonic'};
+      return current;
+    }
+  }
+  if(genDir==='asc'){
+    const rMax=Math.max(low,high-6);
+    for(let t=0;t<200;t++){root=rint(low,rMax);if(!rootOk(root))continue;av=allowed.filter(i=>root+i<=high);if(av.length){iv=av[rint(0,av.length-1)];break;}}
+    if(iv===undefined){root=low;const a=allowed.filter(i=>root+i<=high);iv=a.length?a[0]:0;}
+    second=root+iv;
+  }else{
+    const rMin=Math.min(high,low+6);
+    for(let t=0;t<200;t++){root=rint(rMin,high);if(!rootOk(root))continue;av=allowed.filter(i=>root-i>=low);if(av.length){iv=av[rint(0,av.length-1)];break;}}
+    if(iv===undefined){root=high;const a=allowed.filter(i=>root-i>=low);iv=a.length?a[0]:0;}
+    second=root-iv;
+  }
+  current={root,second,iv,name:NAME_BY_IV[iv],harmonic:settings.direction==='harmonic'};
+  return current;
+}
+
+/* ===================== CHORDS ===================== */
+const mod=(a,n)=>((a%n)+n)%n;
+const CHORDS={
+  maj :{name:'Major',        iv:[0,4,7]},
+  min :{name:'Minor',        iv:[0,3,7]},
+  dim :{name:'Diminished',   iv:[0,3,6]},
+  aug :{name:'Augmented',    iv:[0,4,8]},
+  dom7:{name:'Dominant 7th', iv:[0,4,7,10]},
+  maj7:{name:'Major 7th',    iv:[0,4,7,11]},
+  min7:{name:'Minor 7th',    iv:[0,3,7,10]}
+};
+const CHORD_ORDER=['maj','min','dim','aug','dom7','maj7','min7'];
+const NATURAL_PCS=[0,2,4,5,7,9,11];
+
+// Build a playable voicing with the root as bass on the given string.
+function voiceOnBass(bass,rootPc,pcSet){
+  const rootFret=mod(rootPc-OPEN[bass],12), span=4, notes=[{string:bass,fret:rootFret}];
+  for(let s=bass+1;s<6;s++){
+    let chosen=null;
+    for(let f=rootFret;f<=rootFret+span;f++){ if(pcSet.has(mod(OPEN[s]+f,12))){chosen=f;break;} }
+    if(chosen!==null) notes.push({string:s,fret:chosen}); // else string muted
+  }
+  return {bass,rootFret,notes};
+}
+// Lowest-position real shape (kept as a fallback): try 6th- and 5th-string roots.
+function bestVoicing(rootPc,intervals){
+  const pcSet=new Set(intervals.map(i=>mod(rootPc+i,12)));
+  const c=[voiceOnBass(0,rootPc,pcSet),voiceOnBass(1,rootPc,pcSet)];
+  c.sort((a,b)=> a.rootFret-b.rootFret || b.notes.length-a.notes.length);
+  return c[0];
+}
+
+// Most-common guitar shapes: standard open ("cowboy") chords where they exist,
+// otherwise movable E-shape (root on 6th string) / A-shape (root on 5th string) barres.
+const E_SHAPES={maj:[0,2,2,1,0,0],min:[0,2,2,0,0,0],dim:[0,1,2,0,null,null],aug:[0,null,2,1,1,null],dom7:[0,2,0,1,0,0],maj7:[0,2,1,1,0,0],min7:[0,2,0,0,0,0]};
+const A_SHAPES={maj:[null,0,2,2,2,0],min:[null,0,2,2,1,0],dim:[null,0,1,2,1,null],aug:[null,0,-1,-2,-2,null],dom7:[null,0,2,0,2,0],maj7:[null,0,2,1,2,0],min7:[null,0,2,0,1,0]};
+const OPEN_SHAPES={
+  '0_maj':[-1,3,2,0,1,0],'2_maj':[-1,-1,0,2,3,2],'7_maj':[3,2,0,0,0,3],
+  '2_min':[-1,-1,0,2,3,1],
+  '4_aug':[0,3,2,1,1,0],'0_aug':[-1,3,2,1,1,0],'9_aug':[-1,0,3,2,2,1],'4_dim':[0,1,2,0,-1,0],
+  '11_dom7':[-1,2,1,2,0,2],'0_dom7':[-1,3,2,3,1,0],'2_dom7':[-1,-1,0,2,1,2],'7_dom7':[3,2,0,0,0,1],
+  '0_maj7':[-1,3,2,0,0,0],'2_maj7':[-1,-1,0,2,2,2],'5_maj7':[-1,-1,3,2,1,0],'7_maj7':[3,2,0,0,0,2],
+  '2_min7':[-1,-1,0,2,1,1]
+};
+function shapeToNotes(frets){
+  const notes=[];
+  for(let s=0;s<6;s++){const f=frets[s]; if(f!==null&&f!==-1&&f>=0) notes.push({string:s,fret:f});}
+  return {notes};
+}
+// Extra movable shapes with the root on the 4th (D) string, used where they sit lower.
+// Offsets may be negative (fingers behind the root); a candidate that would need a
+// negative fret is simply skipped.
+const D_SHAPES={aug:[null,null,0,-1,-1,-2]};
+/* Can a human hand actually play it? Fretted span at most 4 frets (max-min <= 3), and
+   at most 4 fingers, where several notes on the lowest fretted fret count as one
+   (index barre) unless an open string sits under that barre. Used for every chord type. */
+function playable(frets){
+  const f=[]; frets.forEach((x,s)=>{ if(x!==null&&x!==-1&&x>0) f.push({s,x}); });
+  if(!f.length) return true;
+  const lo=Math.min(...f.map(n=>n.x)), hi=Math.max(...f.map(n=>n.x));
+  if(hi-lo>3) return false;
+  const atLo=f.filter(n=>n.x===lo), above=f.length-atLo.length;
+  let fingers=f.length;
+  if(atLo.length>1){
+    const s0=Math.min(...atLo.map(n=>n.s));
+    const openUnder=frets.some((x,s)=>s>s0&&x===0);
+    if(!openUnder) fingers=1+above;
+  }
+  return fingers<=4;
+}
+const SHAPE_SETS=[[E_SHAPES,0,'E'],[A_SHAPES,1,'A'],[D_SHAPES,2,'D']];
+function movableCandidates(rootPc,typeKey){
+  const out=[];
+  SHAPE_SETS.forEach(([set,str,fam])=>{
+    const t=set[typeKey]; if(!Array.isArray(t)) return;
+    const R=mod(rootPc-OPEN[str],12);
+    if(t.some(o=>o!==null&&R+o<0)) return;   // would need a fret behind the nut
+    const frets=t.map(o=>o===null?-1:R+o);
+    const v=shapeToNotes(frets); v.family=fam; v.frets=frets;
+    v.lo=Math.min(...frets.filter(x=>x>0).concat([99]));
+    if(playable(frets)&&voicingIsValid(v,rootPc,CHORDS[typeKey].iv)) out.push(v);
+  });
+  // lowest position first; on a tie prefer the fuller (more strings) shape
+  out.sort((a,b)=>a.lo-b.lo||b.notes.length-a.notes.length);
+  return out;
+}
+function movableVoicing(rootPc,typeKey){
+  const c=movableCandidates(rootPc,typeKey);
+  return c.length?c[0]:null;              // caller falls back
+}
+/* The shape tables are hand-written, so they are checked once at startup rather than
+   trusted. A shape is valid only if it sounds >=3 notes, contains no tone outside the
+   chord, and puts the root in the bass. Anything that fails is dropped and the chord
+   falls back to the algorithmic voicer — so a bad or missing table entry degrades
+   quietly instead of throwing. */
+function voicingIsValid(v,rootPc,intervals){
+  if(!v||!Array.isArray(v.notes)||v.notes.length<3) return false;
+  const need=new Set(intervals.map(i=>mod(rootPc+i,12)));
+  const mids=v.notes.map(n=>OPEN[n.string]+n.fret);
+  if(mids.some(m=>!isFinite(m))) return false;
+  for(const m of mids) if(!need.has(mod(m,12))) return false;   // no non-chord tones
+  if(mod(Math.min(...mids),12)!==mod(rootPc,12)) return false;  // root must be the bass
+  return true;
+}
+const MOVABLE_OK={};
+function validateShapeTables(){
+  checkCommonChart();
+  CHORD_ORDER.forEach(k=>{
+    const e=E_SHAPES[k], a=A_SHAPES[k];
+    const usable=t=>Array.isArray(t)&&t.length===6;
+    MOVABLE_OK[k]=(usable(e)||usable(a))&&!!CHORDS[k];
+    if(!usable(e)) delete E_SHAPES[k];
+    if(!usable(a)) delete A_SHAPES[k];
+  });
+  Object.keys(OPEN_SHAPES).forEach(key=>{
+    const i=key.indexOf('_'), pc=+key.slice(0,i), type=key.slice(i+1);
+    const ok=CHORDS[type]&&Number.isInteger(pc)&&
+             voicingIsValid(shapeToNotes(OPEN_SHAPES[key]),pc,CHORDS[type].iv)&&playable(OPEN_SHAPES[key]);
+    if(!ok){ console.warn('Open shape dropped (invalid or unplayable):',key); delete OPEN_SHAPES[key]; }
+  });
+  // every root x type must end up on a playable voicing; log any that doesn't
+  CHORD_ORDER.forEach(k=>{ for(let pc=0;pc<12;pc++){
+    const v=commonVoicing(pc,k), fr=[-1,-1,-1,-1,-1,-1]; v.notes.forEach(n=>fr[n.string]=n.fret);
+    if(!playable(fr)) console.warn('Unplayable voicing:',pc,k,fr.join(' '));
+  }});
+}
+/* ---- Reference chart: the most common way each chord is played ----
+   One entry per root (C, C#, D ... B) per type, low E string first, x = muted, as they
+   appear in standard chord books: open "cowboy" chords where they exist, otherwise
+   the usual barre / 4-note movable shape. This chart is what the app plays and draws.
+   checkCommonChart() runs at startup and drops any entry that has a wrong note, a
+   root that isn't the bass note, or a shape a hand can't play (see playable());
+   those fall back to the computed shapes below, and every drop is logged. */
+const COMMON_CHART={
+  maj :['x32010','x46664','xx0232','x68886','022100','133211','244322','320003','466544','x02220','x13331','x24442'],
+  min :['x35543','x46654','xx0231','x68876','022000','133111','244222','355333','466444','x02210','x13321','x24432'],
+  dim :['x3454x','x4565x','xx0131','x6787x','0120xx','1231xx','2342xx','3453xx','4564xx','x0121x','x1232x','x2343x'],
+  aug :['x32110','x4322x','xx0332','x6544x','032110','1x322x','2x433x','321003','4x655x','x03221','6x877x','x2100x'],
+  dom7:['x32310','x46464','xx0212','x68686','020100','131211','242322','320001','464544','x02020','x13131','x21202'],
+  maj7:['x32000','x46564','xx0222','x68786','021100','xx3210','2x332x','320002','4x554x','x02120','x13231','x24342'],
+  min7:['x35343','x46454','xx0211','x68676','022030','131111','242222','353333','464444','x02010','x13121','x20202']
+};
+const chartFrets=str=>str.split('').map(c=>c==='x'?-1:+c);
+const COMMON_OK={};
+function checkCommonChart(){
+  const problems=[];
+  Object.keys(COMMON_CHART).forEach(t=>{
+    COMMON_CHART[t].forEach((str,pc)=>{
+      const fr=chartFrets(str), v=shapeToNotes(fr);
+      // every chord tone must sound (a 7th chord may leave out only its 5th)
+      const have=new Set(v.notes.map(x=>mod(OPEN[x.string]+x.fret,12)));
+      const iv=CHORDS[t]?CHORDS[t].iv:[];
+      const complete=iv.every(i=>have.has(mod(pc+i,12))||(iv.length===4&&(i===7||i===6||i===8)));
+      const ok=CHORDS[t]&&fr.length===6&&complete&&voicingIsValid(v,pc,iv)&&playable(fr);
+      if(ok) COMMON_OK[pc+'_'+t]=fr; else problems.push(KEY_NAME[pc]+' '+t+' '+str);
+    });
+  });
+  if(problems.length) console.warn('Chord chart entries rejected:',problems);
+  return problems;
+}
+function commonVoicing(rootPc,typeKey){
+  if(!CHORDS[typeKey]) typeKey=CHORD_ORDER[0];
+  const k=rootPc+'_'+typeKey;
+  if(COMMON_OK[k]) return shapeToNotes(COMMON_OK[k]);
+  if(OPEN_SHAPES[k]) return shapeToNotes(OPEN_SHAPES[k]);
+  if(MOVABLE_OK[typeKey]){
+    const v=movableVoicing(rootPc,typeKey);
+    if(voicingIsValid(v,rootPc,CHORDS[typeKey].iv)) return v;
+  }
+  return bestVoicing(rootPc,CHORDS[typeKey].iv);   // always-correct fallback
+}
+// Which family of shape a chord lands on — open position vs a movable barre form.
+// These sound quite different, so they are tracked (and weighted) as their own skill.
+function chordShapeClass(rootPc,typeKey){
+  const fr=COMMON_OK[rootPc+'_'+typeKey];
+  if(fr){
+    if(fr.includes(0)) return 'Open';
+    const bass=fr.findIndex(x=>x>=0);
+    return ['E','A','D','G'][bass]+'-shape'+(typeKey==='aug'?'':' barre');
+  }
+  if(OPEN_SHAPES[rootPc+'_'+typeKey]) return 'Open';
+  const v=CHORDS[typeKey]?movableVoicing(rootPc,typeKey):null;
+  if(!v) return 'Other';
+  if(!v.frets.some(x=>x>0)||v.frets[v.family==='E'?0:v.family==='A'?1:2]===0) return 'Open';
+  return v.family+'-shape'+(typeKey==='aug'?'':' barre');
+}
+const CHORD_ROOT_POOL=[0,1,2,3,4,5,6,7,8,9,10,11];
+// Single source of truth for "which chord types are in play" — always non-empty and valid.
+function activeChordTypes(){
+  const t=Array.isArray(settings.chordTypes)?settings.chordTypes.filter(k=>CHORDS[k]):[];
+  return t.length?t:CHORD_ORDER.slice();
+}
+/* Daily Practice limits the chord roots to its own root ladder; null = use the settings. */
+let chordRootPcs=null;
+function activeChordRoots(){
+  if(chordRootPcs&&chordRootPcs.length) return chordRootPcs.slice();
+  const p=(settings.chordRoots==='natural'?NATURAL_PCS:CHORD_ROOT_POOL).filter(Number.isInteger);
+  return p.length?p.slice():CHORD_ROOT_POOL.slice();
+}
+/* Adaptive chord pick: chord type -> shape family -> root, each ranked by recent
+   accuracy exactly like the interval cascade. Returns null on any problem so
+   generateChord() falls back to the uniform picker. */
+function smartChordPick(){
+  const types=activeChordTypes();
+  if(!types.length) return null;
+  const pool=activeChordRoots();
+  if(!pool.length) return null;
+  const typeKey=quotaPick('chords',rankedWeights(types.map(k=>({key:k,statKey:CHORDS[k].name})),'chordType'),k=>CHORDS[k]&&CHORDS[k].name);
+  if(!typeKey||!CHORDS[typeKey]) return null;
+  if(quotaCtx('chordRoots')){
+    // Daily session: root weight = root rank x its shape family's rank, then the day's quota.
+    const fam={}; pool.forEach(pc=>{ fam[pc]=chordShapeClass(pc,typeKey); });
+    const fams=[...new Set(Object.values(fam))];
+    const fw={}; rankedWeights(fams.map(f=>({key:f,statKey:f})),'chordShape').forEach(o=>fw[o.key]=o.w);
+    const rw=rankedWeights(pool.map(p=>({key:p,statKey:SOLFEGE[p]})),'chordRoot').map(o=>({key:o.key,w:o.w*(fw[fam[o.key]]||1)}));
+    const rp=quotaPick('chordRoots',rw,SOLFEGE);
+    return (typeof rp==='number')?{rootPc:rp,typeKey}:null;
+  }
+  const byShape={};
+  pool.forEach(pc=>{const s=chordShapeClass(pc,typeKey);(byShape[s]||(byShape[s]=[])).push(pc);});
+  const shapes=Object.keys(byShape);
+  if(!shapes.length) return null;
+  const shape=weightedPick(rankedWeights(shapes.map(s=>({key:s,statKey:s})),'chordShape'));
+  const cands=(byShape[shape]&&byShape[shape].length)?byShape[shape]:pool;
+  const rootPc=weightedPick(rankedWeights(cands.map(p=>({key:p,statKey:SOLFEGE[p]})),'chordRoot'));
+  if(typeof rootPc!=='number') return null;
+  return {rootPc,typeKey};
+}
+let currentChord=null;
+function generateChord(){
+  if(settings.smartPractice){
+    const p=smartChordPick();
+    if(p){ currentChord={rootPc:p.rootPc,typeKey:p.typeKey,voicing:commonVoicing(p.rootPc,p.typeKey)};
+      return currentChord; }
+  }
+  const types=activeChordTypes();
+  const typeKey=types[Math.floor(Math.random()*types.length)];
+  const pool=activeChordRoots();
+  const rootPc=pool[Math.floor(Math.random()*pool.length)];
+  currentChord={rootPc,typeKey,voicing:commonVoicing(rootPc,typeKey)};
+  return currentChord;
+}
+function playChord(){
+  if(!currentChord) return;
+  let ctx; try{ ctx=ac(); }catch(e){ return; }
+  if(ctx.state==='suspended') ctx.resume();
+  const beat=60/settings.tempo, t0=ctx.currentTime+0.06;
+  const mids=currentChord.voicing.notes.map(n=>OPEN[n.string]+n.fret).sort((a,b)=>a-b);
+  if(settings.chordPlayback==='arpeggio'){
+    const gap=beat*0.55;
+    mids.forEach((m,i)=>playNote(freq(m),t0+i*gap,beat*2.4,0.9));
+  }else{
+    const gap=0.032; // slight strum stagger
+    mids.forEach((m,i)=>playNote(freq(m),t0+i*gap,beat*2.8,0.8));
+  }
+}
+
+/* ===================== STAFF RENDER ===================== */
+const CLEF_PATH='<path d="M27.4,0 c-3.2,2.1-5.3,5.9-5.3,9.9 c0,2.6,0.6,5.1,1.6,7.6 c-6.6,4.9-11.1,10.9-11.1,18.9 c0,7.9,5.8,13.6,13.4,13.6 c1,0,2-0.1,3-0.3 c0.6,3.6,1,6.6,1,8.4 c0,5.2-3.3,8.2-7.3,8.2 c-1,0-2-0.2-2.9-0.5 c2.6-0.4,4.6-2.6,4.6-5.3 c0-3-2.4-5.4-5.4-5.4 c-3.1,0-5.6,2.5-5.6,5.9 c0,4.6,4.3,8.1,9.9,8.1 c6.6,0,11.4-4.6,11.4-11.4 c0-2.2-0.4-5.5-1.1-9.4 c5.8-1.6,9.6-6.3,9.6-12.1 c0-6.7-5.1-11.8-11.7-11.8 c-0.7,0-1.4,0.1-2.1,0.2 l-1.4-8.3 c3.9-3.8,6.7-8.1,6.7-13.3 C40.2,4.6,37.9,0,33.9,0 C31.5,0,29.2,0.7,27.4,0 Z M30.5,4.1 c1.8,0,2.8,2.1,2.8,4.7 c0,3.7-2,7-4.9,9.9 c-0.8-2.2-1.3-4.4-1.3-6.4 C27.1,7.7,28.4,4.1,30.5,4.1 Z M25.6,45.3 c-5.2,0-9-3.9-9-9.3 c0-5.5,3.4-10.1,8.6-14.1 l1.7,9.9 c-3.4,1.1-5.8,3.7-5.8,7 c0,2.8,1.9,5.2,4.6,5.9 l-0.1,0.6 C25.9,45.3,25.8,45.3,25.6,45.3 Z M28.4,44.4 c-1.9-0.6-3.2-2.2-3.2-4.2 c0-2,1.4-3.6,3.4-4.3 L28.4,44.4 Z M31.2,44 l-1.9-11.2 c0.5-0.1,1-0.1,1.5-0.1 c4.5,0,7.9,3.3,7.9,7.8 C38.7,44.1,35.6,47,31.2,44 Z"/>';
+function noteGlyph(cx,baseY,half,step,color,name,acc,noStem){
+  const y=baseY-step*half;
+  let s='';
+  if(step>8){for(let k=10;k<=step;k+=2){const ly=baseY-k*half;
+    s+=`<line x1="${cx-19}" y1="${ly}" x2="${cx+19}" y2="${ly}" stroke="#cfcfcf" stroke-width="2"/>`;}}
+  if(step<0){for(let k=-2;k>=step;k-=2){const ly=baseY-k*half;
+    s+=`<line x1="${cx-19}" y1="${ly}" x2="${cx+19}" y2="${ly}" stroke="#cfcfcf" stroke-width="2"/>`;}}
+  const up=step<6;
+  if(!noStem){
+    if(up) s+=`<line x1="${cx+12}" y1="${y}" x2="${cx+12}" y2="${y-42}" stroke="${color}" stroke-width="3"/>`;
+    else   s+=`<line x1="${cx-12}" y1="${y}" x2="${cx-12}" y2="${y+42}" stroke="${color}" stroke-width="3"/>`;
+  }
+  if(acc) s+=`<text x="${cx-22}" y="${y+6}" fill="${color}" font-size="24" text-anchor="middle" font-family="serif">&#9839;</text>`;
+  s+=`<ellipse cx="${cx}" cy="${y}" rx="13" ry="10" fill="${color}" stroke="#000" stroke-width="0.6"/>`;
+  s+=`<text x="${cx}" y="${y+4}" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">${name}</text>`;
+  return s;
+}
+function renderStaff(q){
+  const W=490,H=252,half=9,baseY=150,lineXs=22,lineXe=W-16, top=baseY-8*half;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="width:100%;max-width:660px" xmlns="http://www.w3.org/2000/svg">`;
+  for(let k=0;k<=8;k+=2){const y=baseY-k*half;
+    svg+=`<line x1="${lineXs}" y1="${y}" x2="${lineXe}" y2="${y}" stroke="#cfcfcf" stroke-width="1.7"/>`;}
+  svg+=`<line x1="${lineXs}" y1="${top}" x2="${lineXs}" y2="${baseY}" stroke="#cfcfcf" stroke-width="1.7"/>`;
+  svg+=`<line x1="${lineXe}" y1="${top}" x2="${lineXe}" y2="${baseY}" stroke="#cfcfcf" stroke-width="3"/>`;
+  svg+=`<g fill="#eaeaea" transform="translate(14,${baseY-106.2}) scale(0.84)">${CLEF_PATH}</g>`;
+  svg+=`<text x="32" y="${baseY+42}" fill="#bdbdbd" font-size="17" text-anchor="middle" font-family="serif">8</text>`;
+  const x1=180, x2=330;
+  svg+=noteGlyph(x1,baseY,half,staffStep(q.root),'var(--blue)',solfege(q.root),isSharp(q.root));
+  svg+=noteGlyph(x2,baseY,half,staffStep(q.second),'var(--red)',solfege(q.second),isSharp(q.second));
+  return svg+`</svg>`;
+}
+
+/* ===================== FRETBOARD RENDER ===================== */
+function renderFret(q){
+  const frets=12, padL=64,padR=22,padT=32,padB=34, cellW=58,rowH=36, R=17;
+  const W=padL+padR+cellW*frets, H=padT+padB+rowH*5, nutX=padL;
+  const stringY=s=>padT+s*rowH, fretX=f=>nutX+f*cellW; // s=0 (low E) at top
+  let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="width:100%;max-width:860px" xmlns="http://www.w3.org/2000/svg">`;
+  svg+=`<rect x="${nutX}" y="${padT}" width="${cellW*frets}" height="${rowH*5}" fill="#241a12" rx="4"/>`;
+  svg+=`<rect x="${nutX-7}" y="${padT-1}" width="7" height="${rowH*5+2}" fill="#d8d2c4" rx="1"/>`;
+  for(let f=1;f<=frets;f++){const x=fretX(f);
+    svg+=`<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT+rowH*5}" stroke="#7a6b58" stroke-width="2"/>`;}
+  [3,5,7,9].forEach(f=>{const x=fretX(f)-cellW/2;
+    svg+=`<circle cx="${x}" cy="${padT+rowH*2.5}" r="6" fill="#4a3d2e"/>`;});
+  const x12=fretX(12)-cellW/2;
+  svg+=`<circle cx="${x12}" cy="${padT+rowH*1.5}" r="6" fill="#4a3d2e"/><circle cx="${x12}" cy="${padT+rowH*3.5}" r="6" fill="#4a3d2e"/>`;
+  for(let s=0;s<6;s++){const y=stringY(s);
+    svg+=`<line x1="${nutX-7}" y1="${y}" x2="${nutX+cellW*frets}" y2="${y}" stroke="#9a9186" stroke-width="${1.3+(5-s)*0.35}"/>`;}
+  for(let f=1;f<=frets;f++){const x=fretX(f)-cellW/2;
+    svg+=`<text x="${x}" y="${H-11}" fill="#8a8a8a" font-size="15" text-anchor="middle">${f}</text>`;}
+  svg+=`<text x="${nutX-32}" y="${H-11}" fill="#8a8a8a" font-size="15" text-anchor="middle">0</text>`;
+  const rp=fretPos(q.root), sp=fretPos(q.second);
+  const markX=p=>p.fret===0?nutX-32:fretX(p.fret)-cellW/2;
+  const same=rp.str===sp.str&&rp.fret===sp.fret;
+  const dot=(p,c,n)=>{const cx=markX(p),cy=stringY(p.str);
+    return `<circle cx="${cx}" cy="${cy}" r="${R}" fill="${c}" stroke="#000" stroke-width="1.4"/>`
+      +`<text x="${cx}" y="${cy+5}" fill="#fff" font-size="14" font-weight="800" text-anchor="middle">${n}</text>`;};
+  if(same){
+    const cx=markX(rp),cy=stringY(rp.str);
+    svg+=`<path d="M ${cx} ${cy-R} A ${R} ${R} 0 0 0 ${cx} ${cy+R} Z" fill="var(--blue)" stroke="#000" stroke-width="1.4"/>`;
+    svg+=`<path d="M ${cx} ${cy-R} A ${R} ${R} 0 0 1 ${cx} ${cy+R} Z" fill="var(--red)" stroke="#000" stroke-width="1.4"/>`;
+    svg+=`<text x="${cx}" y="${cy+5}" fill="#fff" font-size="14" font-weight="800" text-anchor="middle">${solfege(q.root)}</text>`;
+  }else{
+    svg+=dot(rp,'var(--blue)',solfege(q.root));
+    svg+=dot(sp,'var(--red)',solfege(q.second));
+  }
+  return svg+`</svg>`;
+}
+
+/* ===================== CHORD RENDER ===================== */
+// Staff: clean root-position stack (octave 3) so the chord spelling is easy to read.
+function renderChordStaff(rootPc,intervals){
+  const W=490,H=252,half=9,baseY=150,lineXs=22,lineXe=W-16,top=baseY-8*half;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="width:100%;max-width:660px" xmlns="http://www.w3.org/2000/svg">`;
+  for(let k=0;k<=8;k+=2){const y=baseY-k*half;
+    svg+=`<line x1="${lineXs}" y1="${y}" x2="${lineXe}" y2="${y}" stroke="#cfcfcf" stroke-width="1.7"/>`;}
+  svg+=`<line x1="${lineXs}" y1="${top}" x2="${lineXs}" y2="${baseY}" stroke="#cfcfcf" stroke-width="1.7"/>`;
+  svg+=`<line x1="${lineXe}" y1="${top}" x2="${lineXe}" y2="${baseY}" stroke="#cfcfcf" stroke-width="3"/>`;
+  svg+=`<g fill="#eaeaea" transform="translate(14,${baseY-106.2}) scale(0.84)">${CLEF_PATH}</g>`;
+  svg+=`<text x="32" y="${baseY+42}" fill="#bdbdbd" font-size="17" text-anchor="middle" font-family="serif">8</text>`;
+  const rootMidi=48+rootPc, cx=300; // C3..B3
+  intervals.forEach(iv=>{
+    const m=rootMidi+iv;
+    const col = mod(m-rootMidi,12)===0 ? 'var(--blue)':'var(--red)';
+    svg+=noteGlyph(cx,baseY,half,staffStep(m),col,solfege(m),isSharp(m),true);
+  });
+  return svg+`</svg>`;
+}
+// Fretboard: the actual played shape; root pitch-class blue, others red, muted strings x.
+function renderChordFret(voicing,rootPc){
+  const frets=12, padL=64,padR=22,padT=32,padB=34, cellW=58,rowH=36, R=17;
+  const W=padL+padR+cellW*frets, H=padT+padB+rowH*5, nutX=padL;
+  const stringY=s=>padT+s*rowH, fretX=f=>nutX+f*cellW;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="width:100%;max-width:860px" xmlns="http://www.w3.org/2000/svg">`;
+  svg+=`<rect x="${nutX}" y="${padT}" width="${cellW*frets}" height="${rowH*5}" fill="#241a12" rx="4"/>`;
+  svg+=`<rect x="${nutX-7}" y="${padT-1}" width="7" height="${rowH*5+2}" fill="#d8d2c4" rx="1"/>`;
+  for(let f=1;f<=frets;f++){const x=fretX(f);
+    svg+=`<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT+rowH*5}" stroke="#7a6b58" stroke-width="2"/>`;}
+  [3,5,7,9].forEach(f=>{const x=fretX(f)-cellW/2;
+    svg+=`<circle cx="${x}" cy="${padT+rowH*2.5}" r="6" fill="#4a3d2e"/>`;});
+  const x12=fretX(12)-cellW/2;
+  svg+=`<circle cx="${x12}" cy="${padT+rowH*1.5}" r="6" fill="#4a3d2e"/><circle cx="${x12}" cy="${padT+rowH*3.5}" r="6" fill="#4a3d2e"/>`;
+  for(let s=0;s<6;s++){const y=stringY(s);
+    svg+=`<line x1="${nutX-7}" y1="${y}" x2="${nutX+cellW*frets}" y2="${y}" stroke="#9a9186" stroke-width="${1.3+(5-s)*0.35}"/>`;}
+  for(let f=1;f<=frets;f++){const x=fretX(f)-cellW/2;
+    svg+=`<text x="${x}" y="${H-11}" fill="#8a8a8a" font-size="15" text-anchor="middle">${f}</text>`;}
+  svg+=`<text x="${nutX-32}" y="${H-11}" fill="#8a8a8a" font-size="15" text-anchor="middle">0</text>`;
+  const sounding=new Set(voicing.notes.map(n=>n.string));
+  for(let s=0;s<6;s++){ if(!sounding.has(s)){ const cy=stringY(s);
+    svg+=`<text x="${nutX-32}" y="${cy+6}" fill="#888" font-size="20" font-weight="700" text-anchor="middle">&#215;</text>`; } }
+  voicing.notes.forEach(n=>{
+    const m=OPEN[n.string]+n.fret;
+    const cx=n.fret===0?nutX-32:fretX(n.fret)-cellW/2, cy=stringY(n.string);
+    const col=mod(m,12)===mod(rootPc,12)?'var(--blue)':'var(--red)';
+    svg+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${col}" stroke="#000" stroke-width="1.4"/>`;
+    svg+=`<text x="${cx}" y="${cy+5}" fill="#fff" font-size="13" font-weight="800" text-anchor="middle">${solfege(m)}</text>`;
+  });
+  return svg+`</svg>`;
+}
+// Compact chord-chart diagram (windowed ~5 frets) for the cheat sheet grid.
+function renderMiniFret(voicing,rootPc){
+  const nF=5, padL=26,padR=10,padT=20,padB=18, cw=30,rh=19;
+  const boardW=cw*nF, boardH=rh*5, W=padL+padR+boardW, H=padT+padB+boardH, nutX=padL;
+  const stringY=s=>padT+s*rh, fretX=i=>nutX+i*cw;
+  const byString={}; voicing.notes.forEach(n=>byString[n.string]=n.fret);
+  const fretted=voicing.notes.map(n=>n.fret).filter(f=>f>0);
+  const base=(fretted.length&&Math.max(...fretted)>4)?Math.min(...fretted):0;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="width:100%" xmlns="http://www.w3.org/2000/svg">`;
+  svg+=`<rect x="${nutX}" y="${padT}" width="${boardW}" height="${boardH}" fill="#241a12" rx="2"/>`;
+  if(base===0) svg+=`<rect x="${nutX-4}" y="${padT-1}" width="4" height="${boardH+2}" fill="#d8d2c4"/>`;
+  else svg+=`<text x="${fretX(0)+cw/2}" y="${padT-6}" fill="#9a9186" font-size="11" text-anchor="middle">${base}fr</text>`;
+  for(let i=1;i<=nF;i++){const x=fretX(i);svg+=`<line x1="${x}" y1="${padT}" x2="${x}" y2="${padT+boardH}" stroke="#7a6b58" stroke-width="1.3"/>`;}
+  for(let s=0;s<6;s++){const y=stringY(s);svg+=`<line x1="${nutX}" y1="${y}" x2="${nutX+boardW}" y2="${y}" stroke="#9a9186" stroke-width="${0.8+(5-s)*0.22}"/>`;}
+  for(let s=0;s<6;s++){
+    const y=stringY(s);
+    if(!(s in byString)){ svg+=`<text x="${nutX-13}" y="${y+4}" fill="#888" font-size="12" font-weight="700" text-anchor="middle">&#215;</text>`; continue; }
+    const f=byString[s], m=OPEN[s]+f, col=mod(m,12)===mod(rootPc,12)?'var(--blue)':'var(--red)';
+    if(f===0){
+      svg+=`<circle cx="${nutX-13}" cy="${y}" r="8" fill="${col}" stroke="#000" stroke-width="0.8"/>`;
+      svg+=`<text x="${nutX-13}" y="${y+2.6}" fill="#fff" font-size="7" font-weight="700" text-anchor="middle">${solfege(m)}</text>`;
+    }else{
+      const i=(base===0)?f:(f-base+1), cx=fretX(i)-cw/2;
+      svg+=`<circle cx="${cx}" cy="${y}" r="9" fill="${col}" stroke="#000" stroke-width="0.8"/>`;
+      svg+=`<text x="${cx}" y="${y+2.8}" fill="#fff" font-size="7" font-weight="700" text-anchor="middle">${solfege(m)}</text>`;
+    }
+  }
+  return svg+`</svg>`;
+}
+// Vertical chord-chart diagram (portrait) for phones: nut on top, strings vertical (low E left).
+function renderMiniFretVertical(voicing,rootPc){
+  const nS=6, nF=5, colW=24, rowH=28, padL=30, padR=14, padT=34, padB=14;
+  const boardW=colW*(nS-1), boardH=rowH*nF, W=padL+padR+boardW, H=padT+padB+boardH, nutY=padT;
+  const stringX=s=>padL+s*colW, fretY=i=>nutY+i*rowH; // s=0 low E (leftmost)
+  const byString={}; voicing.notes.forEach(n=>byString[n.string]=n.fret);
+  const fretted=voicing.notes.map(n=>n.fret).filter(f=>f>0);
+  const base=(fretted.length&&Math.max(...fretted)>4)?Math.min(...fretted):0;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="width:100%" xmlns="http://www.w3.org/2000/svg">`;
+  svg+=`<rect x="${padL}" y="${nutY}" width="${boardW}" height="${boardH}" fill="#241a12" rx="2"/>`;
+  if(base===0) svg+=`<rect x="${padL-1}" y="${nutY-4}" width="${boardW+2}" height="4" fill="#d8d2c4"/>`;
+  else svg+=`<text x="${padL-7}" y="${nutY+rowH/2+4}" fill="#9a9186" font-size="11" text-anchor="end">${base}fr</text>`;
+  for(let i=1;i<=nF;i++){const y=fretY(i);svg+=`<line x1="${padL}" y1="${y}" x2="${padL+boardW}" y2="${y}" stroke="#7a6b58" stroke-width="1.3"/>`;}
+  for(let s=0;s<nS;s++){const x=stringX(s);svg+=`<line x1="${x}" y1="${nutY}" x2="${x}" y2="${nutY+boardH}" stroke="#9a9186" stroke-width="${1.4-s*0.12}"/>`;}
+  for(let s=0;s<nS;s++){
+    const x=stringX(s);
+    if(!(s in byString)){ svg+=`<text x="${x}" y="${nutY-8}" fill="#888" font-size="13" font-weight="700" text-anchor="middle">&#215;</text>`; continue; }
+    const f=byString[s], m=OPEN[s]+f, col=mod(m,12)===mod(rootPc,12)?'var(--blue)':'var(--red)';
+    if(f===0){
+      svg+=`<circle cx="${x}" cy="${nutY-13}" r="8.5" fill="${col}" stroke="#000" stroke-width="0.8"/>`;
+      svg+=`<text x="${x}" y="${nutY-10}" fill="#fff" font-size="7.5" font-weight="700" text-anchor="middle">${solfege(m)}</text>`;
+    }else{
+      const i=(base===0)?f:(f-base+1), cy=fretY(i)-rowH/2;
+      svg+=`<circle cx="${x}" cy="${cy}" r="10" fill="${col}" stroke="#000" stroke-width="0.8"/>`;
+      svg+=`<text x="${x}" y="${cy+3}" fill="#fff" font-size="8" font-weight="700" text-anchor="middle">${solfege(m)}</text>`;
+    }
+  }
+  return svg+`</svg>`;
+}
+
+/* ===================== UI WIRING ===================== */
+const $=id=>document.getElementById(id);
+/* Every delayed step (reveal the result card, auto-play the next question) is tied to a
+   session token. Changing screen or moving to another question bumps the token, so any
+   callback scheduled before that quietly does nothing instead of firing on the wrong
+   screen. This removes the whole "late timer lands somewhere unexpected" class of bug. */
+let sessionToken=0;
+function bumpSession(){ sessionToken++; }
+function later(fn,ms){
+  const t=sessionToken;
+  return setTimeout(()=>{ if(t===sessionToken) fn(); },ms);
+}
+const screens={home:$('home'),practice:$('practice'),result:$('result'),settings:$('settings'),stats:$('stats'),
+  chordPractice:$('chordPractice'),chordResult:$('chordResult'),chordSettings:$('chordSettings'),cheatSheet:$('cheatSheet'),
+  progPractice:$('progPractice'),progSettings:$('progSettings'),
+  dronePractice:$('dronePractice'),droneResult:$('droneResult'),droneSettings:$('droneSettings'),
+  daily:$('daily'),tips:$('tips')};
+function show(name){
+  bumpSession();
+  for(const k in screens) screens[k].classList.toggle('hidden',k!==name);
+  if(name!=='dronePractice'){ drone.active=false; stopDroneSound(); }   // the drone only lives on its own screen
+  if(name==='home') refreshHomeDaily();
+  // mantener la pantalla encendida mientras se practica (definido mas abajo)
+  if(typeof requestWakeLock==='function'){ name==='home'?releaseWakeLock():requestWakeLock(); }
+}
+function overlay(name,on){screens[name].classList.toggle('hidden',!on);}
+
+const answersEl=$('answers');
+INTERVALS.forEach(o=>{
+  const b=document.createElement('button');
+  b.className='ans'; b.textContent=o.name; b.dataset.iv=o.iv;
+  b.addEventListener('click',()=>answerInterval(o.iv));
+  answersEl.appendChild(b);
+});
+function refreshAnswerButtons(){
+  const on=new Set(settings.intervals);
+  [...answersEl.children].forEach(b=>{b.style.display = on.has(+b.dataset.iv)?'':'none';});
+}
+// root-note buttons (two-step interval mode)
+const ivRootAnswers=$('ivRootAnswers');
+SOLFEGE.forEach((s,pc)=>{
+  const b=document.createElement('button');
+  b.className='ans'; b.textContent=s; b.dataset.pc=pc;
+  b.addEventListener('click',()=>answerIntervalRoot(pc));
+  ivRootAnswers.appendChild(b);
+});
+// Which root pitch classes can actually occur under the current range/direction/intervals.
+function reachableRootPcs(){
+  const low=settings.low, high=settings.high, allowed=settings.intervals;
+  const dirs = settings.direction==='random' ? ['asc','desc']
+             : [settings.direction==='harmonic' ? 'asc' : settings.direction];
+  const pcs=new Set();
+  dirs.forEach(d=>{
+    const roots=[];
+    if(d==='asc'){ const rMax=Math.max(low,high-6); for(let m=low;m<=rMax;m++) roots.push(m); }
+    else { const rMin=Math.min(high,low+6); for(let m=rMin;m<=high;m++) roots.push(m); }
+    roots.forEach(m=>{
+      if(rootOk(m)&&allowed.some(iv=> d==='asc' ? (m+iv<=high) : (m-iv>=low))) pcs.add(((m%12)+12)%12);
+    });
+  });
+  return pcs;
+}
+function refreshIvRootButtons(){
+  const pcs=reachableRootPcs();
+  const showAll=pcs.size===0; // never leave the user with nothing to press
+  [...ivRootAnswers.children].forEach(b=>{
+    b.style.display=(showAll||pcs.has(+b.dataset.pc))?'':'none';
+  });
+}
+
+let score={ok:0,total:0};
+let ivTwo={rootOk:0,rootTotal:0,ivOk:0,ivTotal:0};
+let ivPhase='iv', ivChosenRoot=null, ivChosenIv=null;
+function updateScore(){
+  if(daily.active&&daily.block==='intervals')
+    $('scoreLbl').innerHTML=`${dailyPrefix()}Root ${ivTwo.rootOk}/${ivTwo.rootTotal} &middot; Int ${ivTwo.ivOk}/${ivTwo.ivTotal}`;
+  else if(settings.intervalSteps==='two')
+    $('scoreLbl').innerHTML=`Root ${ivTwo.rootOk}/${ivTwo.rootTotal} &middot; Interval ${ivTwo.ivOk}/${ivTwo.ivTotal}`;
+  else
+    $('scoreLbl').textContent=`Score: ${score.ok} / ${score.total}`;
+}
+
+function startPractice(){
+  score={ok:0,total:0}; ivTwo={rootOk:0,rootTotal:0,ivOk:0,ivTotal:0}; updateScore();
+  refreshAnswerButtons(); refreshIvRootButtons(); show('practice'); newQuestion();
+}
+function newQuestion(){
+  if(daily.active&&daily.session&&!daily.dispatching){ nextQ(); return; }   // the session decides what comes next
+  if(daily.active&&daily.block==='intervals'&&dailyBlockDone()){ finishDailyBlock(); return; }
+  bumpSession();               // drop anything still queued from the previous question
+  overlay('result',false); generate();
+  // Daily practice: never the same interval twice in a row (maximal interleaving)
+  if(daily.active&&settings.intervals.length>3)
+    for(let k=0;k<4&&current.iv===daily.lastIv;k++) generate();
+  daily.lastIv=current.iv;
+  ivChosenRoot=null; ivChosenIv=null;
+  [...answersEl.children].forEach(b=>b.classList.remove('correct','wrong'));
+  answersEl.classList.remove('locked');
+  [...ivRootAnswers.children].forEach(b=>b.classList.remove('correct','wrong'));
+  ivRootAnswers.classList.remove('locked');
+  if(settings.intervalSteps==='two'){
+    ivPhase='root';
+    $('ivPrompt').textContent='What is the root note?';
+    answersEl.classList.add('hidden');
+    ivRootAnswers.classList.remove('hidden');
+  }else{
+    ivPhase='iv';
+    $('ivPrompt').textContent='What interval is played?';
+    ivRootAnswers.classList.add('hidden');
+    answersEl.classList.remove('hidden');
+  }
+  later(playCurrent,180);
+}
+function answerIntervalRoot(pc){
+  if(ivPhase!=='root'||ivChosenRoot!==null) return;
+  ivChosenRoot=pc;
+  const rootPc=mod(current.root,12), correct=pc===rootPc;
+  ivTwo.rootTotal++; if(correct) ivTwo.rootOk++; updateScore();
+  recordStat('intervalRoot',SOLFEGE[rootPc],correct);
+  recordStat('intervalRootOct',sciName(current.root),correct);
+  ivRootAnswers.classList.add('locked');
+  [...ivRootAnswers.children].forEach(b=>{
+    if(+b.dataset.pc===rootPc) b.classList.add('correct');
+    else if(+b.dataset.pc===pc) b.classList.add('wrong');
+  });
+  later(()=>{
+    ivPhase='iv';
+    $('ivPrompt').textContent='What interval is played?';
+    ivRootAnswers.classList.add('hidden');
+    answersEl.classList.remove('hidden');
+    playCurrent();
+  },1100);
+}
+function answerInterval(iv){
+  const two=settings.intervalSteps==='two';
+  if(ivChosenIv!==null) return;            // one answer per question, in either mode
+  if(two && ivPhase!=='iv') return;
+  const correct=iv===current.iv;
+  ivChosenIv=iv;
+  recordStat('intervalIv',current.name,correct);
+  dailyRecord('intervals',correct&&(!two||ivChosenRoot===mod(current.root,12)));
+  if(two){
+    ivTwo.ivTotal++; if(correct) ivTwo.ivOk++; updateScore();
+    answersEl.classList.add('locked');
+    [...answersEl.children].forEach(b=>{
+      if(+b.dataset.iv===current.iv) b.classList.add('correct');
+      else if(+b.dataset.iv===iv) b.classList.add('wrong');
+    });
+    later(showIntervalResult,950);
+  }else{
+    score.total++; if(correct) score.ok++; updateScore();
+    showIntervalResult();
+  }
+}
+function showIntervalResult(){
+  const two=settings.intervalSteps==='two';
+  const ivCorrect=ivChosenIv===current.iv;
+  const rootPc=mod(current.root,12);
+  const rootCorrect=two?(ivChosenRoot===rootPc):true;
+  const allOk=ivCorrect&&rootCorrect;
+  $('rIcon').className='ricon '+(allOk?'ok':'no');
+  $('rIcon').innerHTML=allOk?'&#10003;':'&#10005;';
+  $('rTitle').textContent=allOk?'Correct!':(two?'Answer':'Wrong!');
+  const yr=$('rYour');
+  if(two){
+    $('rAns').textContent=`Root: ${SOLFEGE[rootPc]}  ·  ${current.name}`;
+    yr.classList.remove('hidden');
+    yr.innerHTML=`Your answer: <span style="color:${rootCorrect?'var(--green)':'var(--red)'}">${ivChosenRoot!==null?SOLFEGE[ivChosenRoot]:'—'}</span> &middot; <span style="color:${ivCorrect?'var(--green)':'var(--red)'}">${NAME_BY_IV[ivChosenIv]}</span>`;
+  }else{
+    $('rAns').textContent='Correct answer: '+current.name;
+    if(ivCorrect){yr.classList.add('hidden');}
+    else{yr.classList.remove('hidden'); yr.textContent='Your answer: '+NAME_BY_IV[ivChosenIv];}
+  }
+  $('staffBox').innerHTML=renderStaff(current);
+  $('fretBox').innerHTML=renderFret(current);
+  overlay('result',true);
+  later(playCurrent,220);
+}
+
+const instrSeg=$('instrSeg');
+function refreshInstr(){[...instrSeg.children].forEach(b=>b.classList.toggle('on',b.dataset.instr===settings.instrument));}
+instrSeg.addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  settings.instrument=b.dataset.instr; saveSettings(); refreshInstr();
+  previewInstrument();
+});
+refreshInstr();
+
+// Unlock audio on the very first user interaction (required by iOS/Android)
+// touchend / click are the events iOS accepts as a user gesture for audio (pointerdown is not)
+['touchend','click'].forEach(ev=>document.addEventListener(ev,unlockAudio,{passive:true,capture:true}));
+/* iOS suspende (o marca como "interrupted") el AudioContext al bloquear la pantalla,
+   recibir una llamada o cambiar de app, y no lo reanuda solo: al volver, la app se
+   queda muda. Esto lo despierta al regresar. */
+function resumeAudioIfNeeded(){
+  if(!actx) return;
+  if(silentEl&&silentEl.paused&&audioUnlocked){ const pr=silentEl.play(); if(pr&&pr.catch) pr.catch(()=>{}); }
+  const p=(actx.state==='suspended'||actx.state==='interrupted')?actx.resume():null;
+  // bring the drone back too if it was cut while the app was in the background
+  if(p&&p.then) p.then(()=>{
+    // after an interruption start a fresh drone rather than trusting the old nodes
+    if(drone.active&&!drone.muted&&!screens.dronePractice.classList.contains('hidden')) startDroneSound(drone.keyPc);
+  }).catch(()=>{});
+  else ensureDrone();
+}
+// Space is the "replay" key. Buttons fire their click on Space *keyup*, so without this
+// a focused button (e.g. "Drone: On") would also be pressed every time you replay.
+document.addEventListener('keyup',e=>{
+  if((e.code==='Space'||e.key===' ')&&e.target&&e.target.tagName==='BUTTON') e.preventDefault();
+});
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) resumeAudioIfNeeded(); });
+window.addEventListener('pageshow',resumeAudioIfNeeded);
+window.addEventListener('focus',resumeAudioIfNeeded);
+$('homeGo').addEventListener('click',()=>{unlockAudio();showTips('intervals',false,startPractice);});
+$('homeGear').addEventListener('click',()=>openSettings());
+$('quitBtn').addEventListener('click',()=>{overlay('result',false); if(daily.active) openDaily(); else show('home');});
+$('playBtn').addEventListener('click',playCurrent);
+$('rPlay').addEventListener('click',playCurrent);
+$('rNext').addEventListener('click',newQuestion);
+
+// Keyboard: Space = Play/replay; Right arrow = next question (on a result card)
+document.addEventListener('keydown',e=>{
+  const vis=name=>!screens[name].classList.contains('hidden');
+  // Escape dismisses the read-only panels. Checked before the guard below so it still
+  // works on panels that otherwise swallow every key.
+  if(e.key==='Escape'||e.key==='Esc'){
+    if(vis('cheatSheet')){ e.preventDefault(); overlay('cheatSheet',false); return; }
+    if(vis('stats')){ e.preventDefault(); overlay('stats',false); return; }
+    return;
+  }
+  if(vis('settings')||vis('chordSettings')||vis('stats')||vis('progSettings')) return;
+  if(vis('droneSettings')||vis('tips')||vis('daily')) return;
+  if(vis('droneResult')){
+    if(e.code==='Space'||e.key===' '){ e.preventDefault(); playDroneNote(); return; }
+    if(e.key==='ArrowRight'){ e.preventDefault(); newDroneQuestion(); return; }
+    return;
+  }
+  if(vis('dronePractice')){
+    if(drone.free) return;
+    if(e.code==='Space'||e.key===' '){ e.preventDefault(); playDroneNote(); return; }
+    const k=parseInt(e.key,10);
+    if(k>=1&&k<=7){ const s=MAJOR_REF[k-1]; if(drone.degs.indexOf(s)>=0){ e.preventDefault(); answerDrone(s); } }
+    return;
+  }
+  const cheat=vis('cheatSheet');
+  if(vis('progPractice')&&!cheat){
+    if(e.code==='Space'||e.key===' '){ e.preventDefault(); playProgression(); return; }
+    if(e.key==='ArrowRight'){ e.preventDefault(); newProgression(); return; }
+    return;
+  }
+  if(e.code==='Space'||e.key===' '){
+    // The cheat sheet sits on top of chord practice, so Space keeps replaying the chord
+    // while you compare shapes. preventDefault also stops Space from "clicking" the
+    // focused Close/tab button and dismissing the sheet.
+    if(cheat){ e.preventDefault(); playChord(); return; }
+    if(vis('practice')||vis('result')){ e.preventDefault(); playCurrent(); return; }
+    if(vis('chordPractice')||vis('chordResult')){ e.preventDefault(); playChord(); return; }
+  }else if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
+    // While the cheat sheet is open the arrows page through chord types instead of
+    // advancing a question you can't see behind it.
+    if(cheat){ e.preventDefault(); stepCheatType(e.key==='ArrowRight'?1:-1); return; }
+    if(e.key!=='ArrowRight') return;   // Left has no meaning elsewhere
+    if(vis('result')){ e.preventDefault(); newQuestion(); return; }
+    if(vis('chordResult')){ e.preventDefault(); newChordQuestion(); return; }
+  }
+});
+
+/* settings panel */
+const ivChips=$('ivChips');
+INTERVALS.forEach(o=>{
+  const c=document.createElement('button');
+  c.className='chip'; c.textContent=o.name; c.dataset.iv=o.iv;
+  c.addEventListener('click',()=>{
+    c.classList.toggle('on');
+    if(ivChips.querySelectorAll('.on').length<2) c.classList.add('on');
+  });
+  ivChips.appendChild(c);
+});
+function fillNoteSelect(sel){
+  sel.innerHTML='';
+  for(let m=ABS_LOW;m<=ABS_HIGH;m++){
+    const opt=document.createElement('option');
+    opt.value=m; opt.textContent=`${sciName(m)} (${solfege(m)})`;
+    sel.appendChild(opt);
+  }
+}
+fillNoteSelect($('lowSel')); fillNoteSelect($('highSel'));
+
+let tmpDir='asc', tmpStep='single';
+function openSettings(){
+  const on=new Set(settings.intervals);
+  [...ivChips.children].forEach(c=>c.classList.toggle('on',on.has(+c.dataset.iv)));
+  tmpStep=settings.intervalSteps;
+  [...$('stepSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.step===tmpStep));
+  tmpDir=settings.direction;
+  [...$('dirSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.dir===tmpDir));
+  $('tempoRange').value=settings.tempo; $('tempoVal').textContent=settings.tempo;
+  $('lowSel').value=settings.low; $('highSel').value=settings.high;
+  updateRangeHint();
+  overlay('settings',true);
+}
+$('stepSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  tmpStep=b.dataset.step;
+  [...$('stepSeg').children].forEach(x=>x.classList.toggle('on',x===b));
+});
+$('dirSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  tmpDir=b.dataset.dir;
+  [...$('dirSeg').children].forEach(x=>x.classList.toggle('on',x===b));
+});
+$('tempoRange').addEventListener('input',e=>$('tempoVal').textContent=e.target.value);
+function updateRangeHint(){
+  const lo=+$('lowSel').value, hi=+$('highSel').value, ok=hi-lo>=12;
+  $('rangeHint').textContent = ok ? '' : 'Range must span at least one octave.';
+  $('rangeHint').style.color = ok ? 'var(--muted)' : 'var(--red)';
+}
+$('lowSel').addEventListener('change',updateRangeHint);
+$('highSel').addEventListener('change',updateRangeHint);
+$('setCancel').addEventListener('click',()=>overlay('settings',false));
+$('setSave').addEventListener('click',()=>{
+  const ivs=[...ivChips.querySelectorAll('.on')].map(c=>+c.dataset.iv).sort((a,b)=>a-b);
+  const lo=+$('lowSel').value, hi=+$('highSel').value;
+  if(hi-lo<12){updateRangeHint();return;}
+  settings.intervals = ivs.length>=2?ivs:DEFAULTS.intervals.slice();
+  settings.intervalSteps = tmpStep;
+  settings.direction = tmpDir;
+  settings.tempo = +$('tempoRange').value;
+  settings.low=lo; settings.high=hi;
+  saveSettings(); refreshAnswerButtons(); refreshIvRootButtons(); overlay('settings',false);
+});
+
+/* ===================== CHORD MODE WIRING ===================== */
+let chordScore={typeOk:0,typeTotal:0,rootOk:0,rootTotal:0};
+let chordPhase='type', chosenType=null, chosenRoot=null;
+function updateChordScore(){
+  $('chordScore').innerHTML=`${(daily.active&&daily.block==='chords')?dailyPrefix():''}Type ${chordScore.typeOk}/${chordScore.typeTotal} &middot; Root ${chordScore.rootOk}/${chordScore.rootTotal}`;
+}
+
+const chordTypeAnswers=$('chordTypeAnswers');
+function buildChordTypeButtons(){
+  chordTypeAnswers.innerHTML='';
+  const active=activeChordTypes();
+  CHORD_ORDER.forEach(key=>{
+    if(active.indexOf(key)<0) return;
+    const b=document.createElement('button');
+    b.className='ans'; b.textContent=CHORDS[key].name; b.dataset.key=key;
+    b.addEventListener('click',()=>answerChordType(key));
+    chordTypeAnswers.appendChild(b);
+  });
+}
+const chordRootAnswers=$('chordRootAnswers');
+SOLFEGE.forEach((s,pc)=>{
+  const b=document.createElement('button');
+  b.className='ans'; b.textContent=s; b.dataset.pc=pc;
+  b.addEventListener('click',()=>answerChordRoot(pc));
+  chordRootAnswers.appendChild(b);
+});
+function refreshChordRootButtons(){
+  const on=new Set(activeChordRoots());
+  [...chordRootAnswers.children].forEach(b=>{
+    b.style.display=on.has(+b.dataset.pc)?'':'none';
+  });
+}
+
+function startChordPractice(){
+  chordScore={typeOk:0,typeTotal:0,rootOk:0,rootTotal:0}; updateChordScore();
+  buildChordTypeButtons(); refreshChordRootButtons();
+  show('chordPractice'); newChordQuestion();
+}
+function newChordQuestion(){
+  if(daily.active&&daily.session&&!daily.dispatching){ nextQ(); return; }
+  if(daily.active&&daily.block==='chords'&&dailyBlockDone()){ finishDailyBlock(); return; }
+  bumpSession();               // drop anything still queued from the previous question
+  overlay('chordResult',false);
+  generateChord();
+  // Daily practice: never the same chord type twice in a row when 3+ types are in play
+  // (with only Major/Minor that would make the answer predictable, so it is allowed).
+  if(daily.active&&activeChordTypes().length>2)
+    for(let k=0;k<4&&currentChord.typeKey===daily.lastChord;k++) generateChord();
+  daily.lastChord=currentChord.typeKey;
+  chordPhase='type'; chosenType=null; chosenRoot=null;
+  [...chordTypeAnswers.children].forEach(b=>b.classList.remove('correct','wrong'));
+  chordTypeAnswers.classList.remove('locked','hidden');
+  [...chordRootAnswers.children].forEach(b=>b.classList.remove('correct','wrong'));
+  chordRootAnswers.classList.add('hidden'); chordRootAnswers.classList.remove('locked');
+  $('chordPrompt').textContent='What chord type is played?';
+  later(playChord,200);
+}
+function answerChordType(key){
+  if(chordPhase!=='type'||chosenType) return;
+  chosenType=key;
+  const correct=key===currentChord.typeKey;
+  chordScore.typeTotal++; if(correct) chordScore.typeOk++; updateChordScore();
+  recordStat('chordType',CHORDS[currentChord.typeKey].name,correct);
+  recordStat('chordShape',chordShapeClass(currentChord.rootPc,currentChord.typeKey),correct);
+  chordTypeAnswers.classList.add('locked');
+  [...chordTypeAnswers.children].forEach(b=>{
+    if(b.dataset.key===currentChord.typeKey) b.classList.add('correct');
+    else if(b.dataset.key===key) b.classList.add('wrong');
+  });
+  later(()=>{
+    chordPhase='root';
+    $('chordPrompt').textContent='Now — what is the root note?';
+    chordTypeAnswers.classList.add('hidden');
+    chordRootAnswers.classList.remove('hidden');
+    playChord();
+  },1150);
+}
+function answerChordRoot(pc){
+  if(chordPhase!=='root'||chosenRoot!==null) return;
+  chosenRoot=pc;
+  const correct=pc===currentChord.rootPc;
+  chordScore.rootTotal++; if(correct) chordScore.rootOk++; updateChordScore();
+  recordStat('chordRoot',SOLFEGE[currentChord.rootPc],correct);
+  dailyRecord('chords',correct&&chosenType===currentChord.typeKey);
+  chordRootAnswers.classList.add('locked');
+  [...chordRootAnswers.children].forEach(b=>{
+    if(+b.dataset.pc===currentChord.rootPc) b.classList.add('correct');
+    else if(+b.dataset.pc===pc) b.classList.add('wrong');
+  });
+  later(showChordResult,950);
+}
+function showChordResult(){
+  const c=currentChord, tname=CHORDS[c.typeKey].name, rname=SOLFEGE[c.rootPc];
+  const typeOk=chosenType===c.typeKey, rootOk=chosenRoot===c.rootPc;
+  $('crTitle').textContent=(typeOk&&rootOk)?'Correct!':'Answer';
+  $('crAns').textContent=`${rname} ${tname}`;
+  const yt=CHORDS[chosenType]?CHORDS[chosenType].name:'—';
+  const yr=(chosenRoot!==null)?SOLFEGE[chosenRoot]:'—';
+  $('crYour').innerHTML=`<span style="color:var(--muted)">Your answer:</span> <span style="color:${typeOk?'var(--green)':'var(--red)'}">${yt}</span> &middot; <span style="color:${rootOk?'var(--green)':'var(--red)'}">${yr}</span>`;
+  $('chordStaffBox').innerHTML=renderChordStaff(c.rootPc,CHORDS[c.typeKey].iv);
+  $('chordFretBox').innerHTML=renderChordFret(c.voicing,c.rootPc);
+  overlay('chordResult',true);
+  later(playChord,250);
+}
+
+$('chordGo').addEventListener('click',()=>{unlockAudio();showTips('chords',false,startChordPractice);});
+$('chordGear').addEventListener('click',()=>openChordSettings());
+$('chordQuit').addEventListener('click',()=>{overlay('chordResult',false);overlay('cheatSheet',false);
+  if(daily.active) openDaily(); else show('home');});
+$('chordPlay').addEventListener('click',playChord);
+$('crPlay').addEventListener('click',playChord);
+$('crNext').addEventListener('click',newChordQuestion);
+
+/* chord settings panel */
+const chordChips=$('chordChips');
+CHORD_ORDER.forEach(key=>{
+  const c=document.createElement('button');
+  c.className='chip'; c.textContent=CHORDS[key].name; c.dataset.key=key;
+  c.addEventListener('click',()=>{
+    c.classList.toggle('on');
+    if(chordChips.querySelectorAll('.on').length<2) c.classList.add('on');
+  });
+  chordChips.appendChild(c);
+});
+let tmpPb='strum', tmpRoots='all';
+function openChordSettings(){
+  const on=new Set(settings.chordTypes&&settings.chordTypes.length?settings.chordTypes:CHORD_ORDER);
+  [...chordChips.children].forEach(c=>c.classList.toggle('on',on.has(c.dataset.key)));
+  tmpPb=settings.chordPlayback;
+  [...$('chordPbSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.pb===tmpPb));
+  tmpRoots=settings.chordRoots;
+  [...$('chordRootSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.r===tmpRoots));
+  $('chordTempoRange').value=settings.tempo; $('chordTempoVal').textContent=settings.tempo;
+  overlay('chordSettings',true);
+}
+$('chordPbSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  tmpPb=b.dataset.pb;[...$('chordPbSeg').children].forEach(x=>x.classList.toggle('on',x===b));});
+$('chordRootSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  tmpRoots=b.dataset.r;[...$('chordRootSeg').children].forEach(x=>x.classList.toggle('on',x===b));});
+$('chordTempoRange').addEventListener('input',e=>$('chordTempoVal').textContent=e.target.value);
+$('chordSetCancel').addEventListener('click',()=>overlay('chordSettings',false));
+$('chordSetSave').addEventListener('click',()=>{
+  const ks=[...chordChips.querySelectorAll('.on')].map(c=>c.dataset.key);
+  settings.chordTypes=ks.length>=2?ks:CHORD_ORDER.slice();
+  settings.chordPlayback=tmpPb; settings.chordRoots=tmpRoots;
+  settings.tempo=+$('chordTempoRange').value;
+  saveSettings(); buildChordTypeButtons(); refreshChordRootButtons(); overlay('chordSettings',false);
+});
+
+/* ===================== CHORD PROGRESSION MODE ===================== */
+let currentProg=null;
+function strumVoicing(voicing,when,dur,gainMul){
+  if(!voicing||!voicing.notes||!voicing.notes.length) return;
+  const mids=voicing.notes.map(n=>OPEN[n.string]+n.fret).sort((a,b)=>a-b);
+  mids.forEach((m,i)=>playNote(freq(m),when+i*0.032,dur,gainMul));
+}
+function activeProgScales(){
+  const s=Array.isArray(settings.progScales)?settings.progScales.filter(k=>SCALES[k]):[];
+  return s.length?s:SCALE_ORDER.slice();
+}
+function activeProgRoots(){
+  const r=Array.isArray(settings.progRoots)?settings.progRoots.filter(v=>Number.isInteger(v)&&v>=0&&v<=11):[];
+  return r.length?r:[0,1,2,3,4,5,6,7,8,9,10,11];
+}
+function chosenDegrees(){
+  if(settings.progChoice==='custom'){
+    const p=parseProgression(settings.progCustom);
+    if(p) return p;
+  }else{
+    const preset=PROG_PRESETS.find(p=>p.key===settings.progChoice);
+    if(preset) return preset.degrees.slice();
+  }
+  // Random: always start on the tonic for grounding.
+  const n=Math.min(Math.max(settings.progLength|0,2),12);
+  if(settings.progUnique){
+    // Each scale degree at most once. Only 7 exist, so the length caps at 7.
+    const rest=[1,2,3,4,5,6];
+    for(let i=rest.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=rest[i];rest[i]=rest[j];rest[j]=t;}
+    return [0].concat(rest.slice(0,Math.max(1,Math.min(n,7))-1));
+  }
+  const out=[0];
+  for(let i=1;i<n;i++){
+    let d; let guard=0;
+    do{ d=Math.floor(Math.random()*7); }while(d===out[i-1]&&++guard<20);
+    out.push(d);
+  }
+  return out;
+}
+function generateProgression(){
+  const scales=activeProgScales(), roots=activeProgRoots();
+  const scaleKey=scales[Math.floor(Math.random()*scales.length)];
+  const rootPc=roots[Math.floor(Math.random()*roots.length)];
+  const iv=SCALES[scaleKey].iv;
+  const degrees=chosenDegrees();
+  const chords=degrees.map(d=>{
+    const dd=Math.min(Math.max(d|0,0),6);
+    const q=degreeTriad(iv,dd);
+    const pc=mod(rootPc+iv[dd],12);
+    return {degree:dd, quality:q, rootPc:pc,
+      name:degreeNoteName(rootPc,scaleKey,dd)+CHORD_SUFFIX[q],
+      roman:romanFor(iv,dd), voicing:commonVoicing(pc,q)};
+  });
+  currentProg={scaleKey,rootPc,chords};
+  return currentProg;
+}
+function renderProgression(){
+  if(!currentProg) return;
+  $('progScaleLbl').textContent=keyDisplayName(currentProg.rootPc,currentProg.scaleKey);
+  $('progRow').innerHTML=currentProg.chords.map((c,i)=>
+    `<div class="prog-chord" data-i="${i}"><div class="cname">${c.name}</div>`
+    +`${renderMiniFretVertical(c.voicing,c.rootPc)}<div class="cnum">${c.roman}</div></div>`).join('');
+  $('progSeq').textContent=currentProg.chords.map(c=>c.roman).join('  –  ');
+}
+function playProgression(){
+  if(!currentProg) return;
+  let ctx; try{ ctx=ac(); }catch(e){ return; }
+  if(ctx.state==='suspended') ctx.resume();
+  const beat=60/settings.tempo, per=beat*2, t0=ctx.currentTime+0.08;
+  currentProg.chords.forEach((c,i)=>{
+    strumVoicing(c.voicing,t0+i*per,Math.min(per*1.7,1.3),0.8);
+    const el=()=>{const n=$('progRow').querySelector(`[data-i="${i}"]`);
+      if(n){n.classList.add('ring'); setTimeout(()=>n.classList.remove('ring'),per*1000*0.9);}};
+    later(el,Math.max(0,(t0-ctx.currentTime+i*per)*1000));
+  });
+}
+function newProgression(){ bumpSession(); generateProgression(); renderProgression(); }
+function startProgression(){ show('progPractice'); newProgression(); }
+
+$('progGo').addEventListener('click',()=>{unlockAudio();showTips('prog',false,startProgression);});
+$('progGear').addEventListener('click',()=>openProgSettings());
+$('progQuit').addEventListener('click',()=>{ if(daily.progMode) openDaily(); else show('home'); });
+$('progPlay').addEventListener('click',playProgression);
+$('progRandom').addEventListener('click',newProgression);
+$('progRow').addEventListener('click',e=>{
+  const card=e.target.closest('.prog-chord'); if(!card||!currentProg) return;
+  const c=currentProg.chords[+card.dataset.i]; if(!c) return;
+  let ctx; try{ ctx=ac(); }catch(e2){ return; }
+  if(ctx.state==='suspended') ctx.resume();
+  strumVoicing(c.voicing,ctx.currentTime+0.05,1.3,0.85);
+  card.classList.add('ring'); setTimeout(()=>card.classList.remove('ring'),450);
+});
+
+/* progression settings panel */
+const progScaleChips=$('progScaleChips');
+SCALE_ORDER.forEach(k=>{
+  const c=document.createElement('button');
+  c.className='chip'; c.textContent=SCALES[k].name; c.dataset.k=k;
+  c.addEventListener('click',()=>{ c.classList.toggle('on');
+    if(!progScaleChips.querySelectorAll('.on').length) c.classList.add('on'); });
+  progScaleChips.appendChild(c);
+});
+const progRootChips=$('progRootChips');
+for(let pc=0;pc<12;pc++){
+  const c=document.createElement('button');
+  const [li,acc]=SPELL_MAJOR[pc];
+  c.className='chip'; c.textContent=NOTE_LETTERS[li]+(ACC_TEXT[String(acc)]||''); c.dataset.pc=pc;
+  c.addEventListener('click',()=>{ c.classList.toggle('on');
+    if(!progRootChips.querySelectorAll('.on').length) c.classList.add('on'); });
+  progRootChips.appendChild(c);
+}
+const progChoiceChips=$('progChoiceChips');
+let tmpProgChoice='random';
+[{key:'random',label:'Random'}].concat(PROG_PRESETS.map(p=>({key:p.key,label:p.label})))
+  .concat([{key:'custom',label:'Custom'}]).forEach(o=>{
+  const c=document.createElement('button');
+  c.className='chip'; c.textContent=o.label; c.dataset.k=o.key;
+  c.addEventListener('click',()=>{ tmpProgChoice=o.key;
+    [...progChoiceChips.children].forEach(x=>x.classList.toggle('on',x===c)); });
+  progChoiceChips.appendChild(c);
+});
+function validateProgCustom(){
+  const p=parseProgression($('progCustomInput').value);
+  const h=$('progCustomHint');
+  if(p){ h.textContent='Reads as '+p.length+' chord'+(p.length===1?'':'s')+'.'; h.style.color='var(--muted)'; }
+  else { h.textContent='Use roman numerals I–VII separated by dashes or spaces.'; h.style.color='var(--red)'; }
+  return p;
+}
+$('progCustomInput').addEventListener('input',validateProgCustom);
+let tmpProgUnique=false;
+function updateProgLenHint(){
+  const n=+$('progLenRange').value;
+  const h=$('progLenHint');
+  if(tmpProgUnique&&n>7){ h.textContent='Only 7 chords exist in a scale, so this will use 7.'; h.style.color='var(--accent)'; }
+  else { h.textContent=''; }
+}
+$('progUniqueSeg').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  tmpProgUnique=b.dataset.u==='1';
+  [...$('progUniqueSeg').children].forEach(x=>x.classList.toggle('on',x===b));
+  updateProgLenHint();
+});
+$('progLenRange').addEventListener('input',e=>{$('progLenVal').textContent=e.target.value;updateProgLenHint();});
+$('progTempoRange').addEventListener('input',e=>$('progTempoVal').textContent=e.target.value);
+function openProgSettings(){
+  const sc=new Set(activeProgScales());
+  [...progScaleChips.children].forEach(c=>c.classList.toggle('on',sc.has(c.dataset.k)));
+  const rt=new Set(activeProgRoots());
+  [...progRootChips.children].forEach(c=>c.classList.toggle('on',rt.has(+c.dataset.pc)));
+  tmpProgChoice=settings.progChoice;
+  [...progChoiceChips.children].forEach(c=>c.classList.toggle('on',c.dataset.k===tmpProgChoice));
+  $('progCustomInput').value=settings.progCustom;
+  validateProgCustom();
+  tmpProgUnique=!!settings.progUnique;
+  [...$('progUniqueSeg').children].forEach(b=>b.classList.toggle('on',(b.dataset.u==='1')===tmpProgUnique));
+  $('progLenRange').value=settings.progLength; $('progLenVal').textContent=settings.progLength;
+  updateProgLenHint();
+  $('progTempoRange').value=settings.tempo; $('progTempoVal').textContent=settings.tempo;
+  overlay('progSettings',true);
+}
+$('progSetCancel').addEventListener('click',()=>overlay('progSettings',false));
+$('progSetSave').addEventListener('click',()=>{
+  if(tmpProgChoice==='custom'&&!validateProgCustom()) return;   // don't save a broken progression
+  const sc=[...progScaleChips.querySelectorAll('.on')].map(c=>c.dataset.k);
+  const rt=[...progRootChips.querySelectorAll('.on')].map(c=>+c.dataset.pc);
+  settings.progScales=sc.length?sc:DEFAULTS.progScales.slice();
+  settings.progRoots=rt.length?rt:DEFAULTS.progRoots.slice();
+  settings.progChoice=tmpProgChoice;
+  const p=parseProgression($('progCustomInput').value);
+  if(p) settings.progCustom=$('progCustomInput').value;
+  settings.progUnique=tmpProgUnique;
+  settings.progLength=+$('progLenRange').value;
+  settings.tempo=+$('progTempoRange').value;
+  saveSettings(); overlay('progSettings',false);
+  if(!screens.progPractice.classList.contains('hidden')) newProgression();
+});
+
+/* ===================== CHEAT SHEET ===================== */
+let cheatType='maj';
+function buildCheatTabs(){
+  const t=$('cheatTabs'); if(t.children.length) return;
+  CHORD_ORDER.forEach(key=>{
+    const b=document.createElement('button'); b.textContent=CHORDS[key].name; b.dataset.key=key;
+    b.addEventListener('click',()=>{cheatType=key; renderCheat();});
+    t.appendChild(b);
+  });
+}
+function renderCheat(){
+  [...$('cheatTabs').children].forEach(b=>b.classList.toggle('on',b.dataset.key===cheatType));
+  const vertical = window.innerWidth<=820; // phones/portrait get upright chord charts
+  let html='';
+  for(let pc=0;pc<12;pc++){
+    const v=commonVoicing(pc,cheatType);
+    const diag = vertical ? renderMiniFretVertical(v,pc) : renderMiniFret(v,pc);
+    html+=`<div class="cheat-item"><div class="cheat-name">${SOLFEGE[pc]} ${CHORDS[cheatType].name}</div>${diag}</div>`;
+  }
+  $('cheatBody').innerHTML=html;
+  const card=screens.cheatSheet.querySelector('.cheat-card');
+  if(card) card.scrollTop=0;   // land at the top of the new page, not mid-scroll
+}
+// Left/right arrows page through the chord types, wrapping at both ends.
+function stepCheatType(delta){
+  const n=CHORD_ORDER.length;
+  let i=CHORD_ORDER.indexOf(cheatType); if(i<0) i=0;
+  cheatType=CHORD_ORDER[((i+delta)%n+n)%n];
+  renderCheat();
+}
+$('cheatBtn').addEventListener('click',()=>{ buildCheatTabs(); renderCheat(); overlay('cheatSheet',true); });
+$('cheatClose').addEventListener('click',()=>overlay('cheatSheet',false));
+
+/* ===================== STATS PANEL ===================== */
+function renderStats(){
+  const sections=[
+    ['Intervals','intervalIv'],
+    ['Interval root notes (2-step)','intervalRoot'],
+    ['Interval root notes by octave (2-step)','intervalRootOct'],
+    ['Chord types','chordType'],
+    ['Chord root notes','chordRoot'],
+    ['Chord shapes','chordShape'],
+    ['Drone scale degrees','droneDegree']
+  ];
+  let html=renderHeatmap(), any=false;
+  sections.forEach(([title,cat])=>{
+    const data=stats[cat]||{}, keys=Object.keys(data);
+    if(!keys.length) return;
+    any=true;
+    const rows=keys.map(k=>{const e=data[k];
+        const s=statEntry(cat,k);
+        return {k,c:e.c,t:e.t,pct:e.t?e.c/e.t:0,score:s.pct,n:s.n};})
+      .sort((a,b)=> b.pct-a.pct || b.t-a.t);
+    html+=`<div class="stat-group"><div class="stat-title">${title}</div>`;
+    rows.forEach(r=>{
+      const pct=Math.round(r.pct*100);
+      const col=pct>=75?'var(--green)':pct>=50?'var(--accent)':'var(--red)';
+      // items without a full 10-attempt window are still prioritised by the algorithm
+      const partial=r.n<RECENT_N
+        ? ` <span style="color:var(--accent)" title="Scored ${Math.round(r.score*100)}% out of 10 — unseen attempts count as wrong, so this still gets priority">&#9679;${r.n}/${RECENT_N}</span>`
+        : '';
+      html+=`<div class="stat-row"><div class="stat-label">${r.k}</div>`
+        +`<div class="stat-bar"><div class="stat-fill" style="width:${pct}%;background:${col}"></div></div>`
+        +`<div class="stat-num">${pct}% <span style="color:var(--muted)">(${r.c}/${r.t})</span>${partial}</div></div>`;
+    });
+    html+=`</div>`;
+  });
+  if(!any) html+=`<div style="color:var(--muted);padding:10px 2px;">No data yet — play a few rounds and your accuracy for each interval, chord type, and root note will appear here.</div>`;
+  $('statsBody').innerHTML=html;
+}
+function refreshAlgoBtn(){
+  const b=$('algoBtn'), on=!!settings.smartPractice;
+  b.classList.toggle('on',on);
+  b.innerHTML='&#127919; Algorithm: '+(on?'On':'Off');
+  b.title=on?'Weakest intervals and notes appear more often (based on your last 10 attempts)'
+            :'All intervals and notes appear equally often';
+}
+$('algoBtn').addEventListener('click',()=>{
+  settings.smartPractice=!settings.smartPractice; saveSettings(); refreshAlgoBtn();
+});
+refreshAlgoBtn();
+$('statsBtn').addEventListener('click',()=>{ renderStats(); overlay('stats',true); });
+$('statsClose').addEventListener('click',()=>overlay('stats',false));
+$('statsReset').addEventListener('click',()=>{
+  stats={}; STAT_CATS.forEach(c=>stats[c]={});
+  saveStats(); renderStats();
+});
+
+/* ===================== DRONE MODE =====================
+   A sustained tonic (plus a quiet fifth) holds the key; single guitar notes are played
+   over it and named as scale degrees. After each answer the note "walks home" to the
+   tonic along the scale, which is the core of the functional / drone method. */
+const DEG_LABEL=['1','b2','2','b3','3','4','#4','5','b6','6','b7','7'];
+const DEG_SOLF =['Do','Ra','Re','Me','Mi','Fa','Fi','Sol','Le','La','Te','Ti'];   // movable do
+const DIATONIC=[0,2,4,5,7,9,11], CHROMATIC=[0,1,2,3,4,5,6,7,8,9,10,11];
+const KEY_ROTATION=[{pc:4,name:'E'},{pc:9,name:'A'},{pc:2,name:'D'},{pc:7,name:'G'},{pc:0,name:'C'},{pc:5,name:'F'},
+  {pc:10,name:'Bb'},{pc:3,name:'Eb'},{pc:11,name:'B'},{pc:6,name:'F#'},{pc:1,name:'Db'},{pc:8,name:'Ab'}];
+const KEY_NAME={}; KEY_ROTATION.forEach(k=>KEY_NAME[k.pc]=k.name);
+const keyLabel=pc=>`${KEY_NAME[mod(pc,12)]} (${SOLFEGE[mod(pc,12)]})`;
+const degSet=set=>set==='chromatic'?CHROMATIC.slice():DIATONIC.slice();
+
+const drone={keyPc:4,degs:DIATONIC.slice(),free:false,muted:false,active:false,q:null,locked:false,score:{ok:0,total:0}};
+let droneNodes=null;
+/* Loudness note: the first version was a quiet octave-2 tone (~-30 dBFS, almost all of
+   it below 150 Hz). Laptop and phone speakers can't reproduce that range, so once the
+   much louder guitar notes started the drone was masked and seemed to vanish. The
+   voice is now centred an octave higher, brighter and ~8 dB louder, keeping the low
+   octave only as body. */
+const DRONE_LEVEL=0.2;
+function startDroneSound(pc,fadeIn){
+  stopDroneSound();
+  let ctx; try{ ctx=ac(); }catch(e){ return; }
+  if(ctx.state==='suspended'||ctx.state==='interrupted'){ try{ ctx.resume(); }catch(e){} }
+  const t=ctx.currentTime;
+  const master=ctx.createGain();
+  master.gain.setValueAtTime(0,t); master.gain.linearRampToValueAtTime(DRONE_LEVEL,t+(fadeIn||1.6));   // fade in
+  const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=1500; lp.Q.value=0.5;
+  lp.connect(master); master.connect(ctx.destination);
+  const tonic=36+mod(pc,12);                       // octave 2
+  const oscs=[];
+  [[tonic,'sawtooth',0.16,0],[tonic+12,'sawtooth',0.36,0],[tonic+12,'triangle',0.34,4],
+   [tonic+24,'triangle',0.26,-3],[tonic+19,'triangle',0.12,2]].forEach(([m,type,g,det])=>{
+    const o=ctx.createOscillator(); o.type=type; o.frequency.value=freq(m); o.detune.value=det;
+    const og=ctx.createGain(); og.gain.value=g;
+    o.connect(og); og.connect(lp); o.start(t); oscs.push(o);
+  });
+  droneNodes={master,oscs};
+}
+function stopDroneSound(){
+  if(!droneNodes||!actx) { droneNodes=null; return; }
+  const n=droneNodes; droneNodes=null;
+  try{
+    const t=actx.currentTime;
+    n.master.gain.cancelScheduledValues(t);
+    n.master.gain.setValueAtTime(n.master.gain.value,t);
+    n.master.gain.linearRampToValueAtTime(0,t+0.6);                  // slow fade out
+    n.oscs.forEach(o=>{ try{ o.stop(t+0.65); }catch(e){} });
+    setTimeout(()=>{ try{ n.master.disconnect(); }catch(e){} },900);
+  }catch(e){}
+}
+// Restart the drone if it should be sounding but isn't (e.g. after the audio was
+// interrupted by a call, the lock screen or switching apps). Called on resume and on
+// every new question / replay, so it self-heals within one step.
+function ensureDrone(){
+  if(drone.active&&!drone.muted&&!screens.dronePractice.classList.contains('hidden')&&!droneNodes)
+    startDroneSound(drone.keyPc);
+}
+function refreshDroneMute(){ $('droneMute').textContent='Drone: '+(drone.muted?'Off':'On'); }
+$('droneMute').addEventListener('click',e=>{
+  drone.muted=!drone.muted;
+  if(drone.muted) stopDroneSound(); else startDroneSound(drone.keyPc);
+  refreshDroneMute();
+  e.currentTarget.blur();      // so a later Space press can't toggle it by accident
+});
+
+function buildDroneButtons(){
+  const el=$('droneAnswers'); el.innerHTML='';
+  drone.degs.forEach(s=>{
+    const b=document.createElement('button');
+    b.className='ans deg'; b.dataset.s=s;
+    b.innerHTML=`<span class="d">${DEG_LABEL[s]}</span><span class="n">${DEG_SOLF[s]}</span>`;
+    b.addEventListener('click',()=>answerDrone(s));
+    el.appendChild(b);
+  });
+}
+function updateDroneScore(){
+  $('droneScore').innerHTML=(daily.active&&daily.block==='drone')
+    ? `${dailyPrefix()}&#10003; ${drone.score.ok}`
+    : (drone.free?'':`Score: ${drone.score.ok} / ${drone.score.total}`);
+}
+/* keyPc: tonic; set: 'diatonic'|'chromatic'; justDrone: no quiz, drone only. */
+function startDronePractice(keyPc,set,justDrone){
+  drone.keyPc=mod(keyPc,12); drone.degs=degSet(set); drone.free=!!justDrone;
+  drone.q=null; drone.locked=false; drone.score={ok:0,total:0}; drone.muted=false;
+  $('droneTitle').textContent=drone.free?'Just Drone':'Drone · Scale Degrees';
+  $('droneKeyLbl').textContent='Key of '+keyLabel(drone.keyPc);
+  $('dronePlay').classList.toggle('hidden',drone.free);
+  $('droneAnswers').classList.toggle('hidden',drone.free);
+  $('droneHint').classList.toggle('hidden',drone.free);
+  if(drone.free){
+    $('dronePrompt').innerHTML=`<div class="drone-free">Improvise over the drone. Play the ${KEY_NAME[drone.keyPc]} major scale slowly,
+      stop on each note and feel its pull against the drone. Sing along, then name each degree out loud.</div>`;
+  }else buildDroneButtons();
+  updateDroneScore(); refreshDroneMute();
+  show('dronePractice');
+  drone.active=true;
+  startDroneSound(drone.keyPc);
+  if(!drone.free) later(newDroneQuestion,1700);      // let the drone settle first
+}
+function pickDroneDegree(){
+  const items=drone.degs.map(s=>({key:s,statKey:DEG_LABEL[s]}));
+  const weighted=settings.smartPractice||(daily.active&&daily.block==='drone');
+  const avoid=(drone.q&&drone.degs.length>3)?drone.q.s:undefined;   // avoid the same note twice in a row
+  let s;
+  if(quotaCtx('drone')) s=quotaPick('drone',rankedWeights(items,'droneDegree'),DEG_LABEL,avoid);
+  else {
+    s=weighted?weightedPick(rankedWeights(items,'droneDegree')):undefined;
+    if(typeof s!=='number') s=drone.degs[Math.floor(Math.random()*drone.degs.length)];
+    if(avoid!==undefined&&s===avoid){ const others=drone.degs.filter(v=>v!==s); s=others[Math.floor(Math.random()*others.length)]; }
+  }
+  return s;
+}
+function newDroneQuestion(){
+  if(daily.active&&daily.session&&!daily.dispatching){ nextQ(); return; }
+  if(daily.active&&daily.block==='drone'&&dailyBlockDone()){ finishDailyBlock(); return; }
+  bumpSession();
+  overlay('droneResult',false);
+  const s=pickDroneDegree();
+  const low=40+mod(drone.keyPc-4,12);                // lowest guitar tonic: E2..D#3
+  const midi=low+s+(Math.random()<0.75?12:0);        // mostly the octave above, sometimes the low one
+  drone.q={s,midi,tonic:midi-s}; drone.locked=false;
+  ensureDrone();
+  const el=$('droneAnswers');
+  [...el.children].forEach(b=>b.classList.remove('correct','wrong'));
+  el.classList.remove('locked');
+  $('dronePrompt').textContent='Which scale degree is this?';
+  later(playDroneNote,(daily.session&&daily.freshDrone)?900:300);   // let a fresh drone fade in first
+  daily.freshDrone=false;
+}
+function playDroneNote(){
+  if(!drone.q) return;
+  let ctx; try{ ctx=ac(); }catch(e){ return; }
+  if(ctx.state==='suspended') ctx.resume();
+  ensureDrone();
+  playNote(freq(drone.q.midi),ctx.currentTime+0.05,1.6,0.85);
+}
+// Scale path from degree s back to the tonic: 1-4 walk down, 5-7 walk up, chromatic
+// notes first step to their diatonic neighbour.
+function resolutionPath(s){
+  if(s===0) return [0];
+  const path=[s]; let cur=s;
+  if(DIATONIC.indexOf(cur)<0){ cur=cur<6?cur-1:cur+1; path.push(cur); }
+  if(cur===0) return path;
+  let i=DIATONIC.indexOf(cur);
+  if(cur<=5){ while(i>0){ i--; path.push(DIATONIC[i]); } }
+  else { while(i<DIATONIC.length-1){ i++; path.push(DIATONIC[i]); } path.push(12); }
+  return path;
+}
+function playResolution(){
+  if(!drone.q) return;
+  let ctx; try{ ctx=ac(); }catch(e){ return; }
+  if(ctx.state==='suspended') ctx.resume();
+  const step=0.42, t0=ctx.currentTime+0.08, path=resolutionPath(drone.q.s);
+  path.forEach((s,i)=>playNote(freq(drone.q.tonic+s),t0+i*step,i===path.length-1?1.3:step*1.6,0.95));
+}
+function answerDrone(s){
+  if(drone.free||!drone.q||drone.locked) return;
+  drone.locked=true;
+  const q=drone.q, correct=s===q.s;
+  drone.q.chosen=s;
+  drone.score.total++; if(correct) drone.score.ok++;
+  recordStat('droneDegree',DEG_LABEL[q.s],correct);
+  dailyRecord('drone',correct);
+  updateDroneScore();
+  const el=$('droneAnswers'); el.classList.add('locked');
+  [...el.children].forEach(b=>{
+    if(+b.dataset.s===q.s) b.classList.add('correct');
+    else if(+b.dataset.s===s) b.classList.add('wrong');
+  });
+  later(showDroneResult,650);
+}
+function showDroneResult(){
+  const q=drone.q; if(!q) return;
+  const ok=q.chosen===q.s;
+  $('dIcon').className='ricon '+(ok?'ok':'no');
+  $('dIcon').innerHTML=ok?'&#10003;':'&#10005;';
+  $('dTitle').textContent=ok?'Correct!':'Wrong!';
+  $('dAns').textContent=`Degree ${DEG_LABEL[q.s]} (${DEG_SOLF[q.s]}) · note ${SOLFEGE[mod(q.midi,12)]} (${sciName(q.midi)}) in ${KEY_NAME[drone.keyPc]}`;
+  const yr=$('dYour');
+  if(ok) yr.classList.add('hidden');
+  else { yr.classList.remove('hidden'); yr.textContent=`Your answer: ${DEG_LABEL[q.chosen]} (${DEG_SOLF[q.chosen]})`; }
+  const pair={root:q.tonic,second:q.midi};
+  $('dStaffBox').innerHTML=renderStaff(pair);
+  $('dFretBox').innerHTML=renderFret(pair);
+  overlay('droneResult',true);
+  later(playResolution,350);
+}
+$('dronePlay').addEventListener('click',playDroneNote);
+$('dPlay').addEventListener('click',playDroneNote);
+$('dResolve').addEventListener('click',playResolution);
+$('dNext').addEventListener('click',newDroneQuestion);
+$('droneQuit').addEventListener('click',()=>{ overlay('droneResult',false); if(daily.active) openDaily(); else show('home'); });
+$('droneGo').addEventListener('click',()=>{ unlockAudio();
+  showTips('drone',false,()=>startDronePractice(settings.droneKey,settings.droneSet,false)); });
+$('droneOnly').addEventListener('click',()=>{ unlockAudio(); startDronePractice(settings.droneKey,settings.droneSet,true); });
+
+/* drone settings panel */
+let tmpDroneKey=4, tmpDroneSet='diatonic';
+const droneKeyChips=$('droneKeyChips');
+for(let pc=0;pc<12;pc++){
+  const c=document.createElement('button');
+  c.className='chip'; c.textContent=KEY_NAME[pc]; c.dataset.pc=pc;
+  c.addEventListener('click',()=>{ tmpDroneKey=pc;
+    [...droneKeyChips.children].forEach(x=>x.classList.toggle('on',x===c)); });
+  droneKeyChips.appendChild(c);
+}
+$('droneSetSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+  tmpDroneSet=b.dataset.s; [...$('droneSetSeg').children].forEach(x=>x.classList.toggle('on',x===b)); });
+$('droneGear').addEventListener('click',()=>{
+  tmpDroneKey=settings.droneKey; tmpDroneSet=settings.droneSet;
+  [...droneKeyChips.children].forEach(c=>c.classList.toggle('on',+c.dataset.pc===tmpDroneKey));
+  [...$('droneSetSeg').children].forEach(b=>b.classList.toggle('on',b.dataset.s===tmpDroneSet));
+  overlay('droneSettings',true);
+});
+$('droneSetCancel').addEventListener('click',()=>overlay('droneSettings',false));
+$('droneSetSave').addEventListener('click',()=>{
+  settings.droneKey=tmpDroneKey; settings.droneSet=tmpDroneSet;
+  saveSettings(); overlay('droneSettings',false);
+});
+
+/* ===================== INSTRUCTION CARDS ===================== */
+const TIPS={
+  drone:{title:'Drone — how to practise',items:[
+    'Let the drone settle and <b>sing the tonic</b> first.',
+    'When a note plays, hold it in your voice and <b>feel its pull against the drone</b>: 7 leans up to 1, 4 leans down to 3, 5 feels stable, b3 sounds dark.',
+    '<b>Name the degree before answering.</b> After each answer the note walks home to 1 &mdash; sing along with it.',
+    'If you have the guitar, find the note on the neck relative to today\'s key.']},
+  intervals:{title:'Intervals — how to practise',items:[
+    'Hum the first note and <b>find it on the guitar in at most 2&ndash;3 tries</b>, then answer the root.',
+    'For the interval, <b>sing both notes</b> and match them to songs or to the distance on the fretboard.',
+    '<b>Answer from your ear first</b>; use the guitar to check, not to scan.']},
+  chords:{title:'Chords — how to practise',items:[
+    'Listen for the <b>overall colour first</b>: major bright, minor dark, dim tense, aug unresolved, 7ths add an extra "edge".',
+    'Then <b>hum the lowest note</b> to find the root.',
+    'Afterwards, <b>strum the shape on your guitar</b> to lock it in.']},
+  session:{title:'Daily session — how to practise',items:[
+    '<b>Everything is shuffled on purpose</b>: drone, interval and chord questions, directions, strum/arpeggio and the instrument change every time. Mixing makes your ear learn what tells sounds apart. Read the label at the top each time.',
+    '<b>Drone</b> (key of the day): sing the tonic, feel the note\'s pull against the drone, name the degree before answering.',
+    '<b>Interval</b>: hum the first note, find it on the guitar in 2&ndash;3 tries, then sing both notes and answer from your ear first.',
+    '<b>Chord</b>: overall colour first (major bright, minor dark, dim tense, aug unresolved, 7ths an extra "edge"), then hum the lowest note for the root.',
+    'Tap <b>?</b> on the top bar for the full tip of the current type (the clock pauses). Tap the bar to pause.']},
+  mixed:{title:'Mixed block — how to practise',items:[
+    '<b>Interval and chord questions are shuffled on purpose.</b> Mixing similar sounds makes your ear learn what tells them apart, so it feels harder but sticks better.',
+    '<b>Read the prompt every time</b>: "root note", "interval" or "chord type". Directions (up, down, together) and strum / arpeggio change too.',
+    '<b>Intervals:</b> hum the first note, find it on the guitar in 2&ndash;3 tries, then sing both notes and answer from your ear first.',
+    '<b>Chords:</b> overall colour first (major bright, minor dark, dim tense, aug unresolved, 7ths add an "edge"), then hum the lowest note for the root.']},
+  prog:{title:'Progressions — how to practise',items:[
+    '<b>Hum the bass line</b> and find the tonic first.',
+    'Then hear each chord as a <b>scale degree</b>, like in drone mode: name the numeral before you look.']}
+};
+function loadTipsPrefs(){
+  try{ const r=JSON.parse(localStorage.getItem('earPracticeTips'));
+    const o={}; Object.keys(TIPS).forEach(k=>o[k]=!!(r&&r.hide&&r.hide[k])); return {hide:o}; }
+  catch(e){ const o={}; Object.keys(TIPS).forEach(k=>o[k]=false); return {hide:o}; }
+}
+let tipsPrefs=loadTipsPrefs();
+let tipsGo=null;
+/* Free practice: full card with a "don't show again" box (skipped once ticked).
+   Daily practice: always shown, compact, with the block's context and a "Got it". */
+function showTips(mode,isDaily,onGo,context){
+  const t=TIPS[mode];
+  if(!t||(!isDaily&&tipsPrefs.hide[mode])){ onGo(); return; }
+  tipsGo=onGo;
+  let h=`<h2>${t.title}</h2>`;
+  if(context) h+=`<div class="dsub" style="margin:-8px 0 12px;">${context}</div>`;
+  h+=`<ul class="tips-list">${t.items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  if(!isDaily) h+=`<label class="tips-check" style="margin-top:12px;"><input type="checkbox" id="tipsHide"> Don't show again for free practice</label>`;
+  h+=`<div class="set-actions" style="margin-top:16px;"><button class="btn-cancel" id="tipsBack">Back</button>`
+    +`<button class="btn-save" id="tipsOk">${isDaily?'Got it':'Start'}</button></div>`;
+  $('tipsCard').innerHTML=h;
+  $('tipsBack').onclick=()=>{ tipsGo=null; overlay('tips',false); };
+  $('tipsOk').onclick=()=>{
+    unlockAudio();
+    const cb=$('tipsHide');
+    if(cb&&cb.checked){ tipsPrefs.hide[mode]=true;
+      try{ localStorage.setItem('earPracticeTips',JSON.stringify(tipsPrefs)); }catch(e){} }
+    const go=tipsGo; tipsGo=null; overlay('tips',false);
+    if(go) go();
+  };
+  overlay('tips',true);
+}
+
+/* ===================== DAILY PRACTICE =====================
+   ~30 minutes, sized by question counts (no timer). What to train is deterministic
+   from the date (key, interval direction, chord playback) and from the stats (levels).
+   Stored in localStorage 'earPracticeDaily':
+   {levels:{intervals,drone,chords}, days:{"YYYY-MM-DD":{drone,intervals,chords,
+    correct:{drone,intervals,chords},done,frozen?}}, freezes, levelDay} */
+const DAILY_BLOCKS=['drone','intervals','chords'];
+const DAILY_TARGET={drone:30,intervals:35,chords:25};
+const DAILY_NAME={drone:'Drone · scale degrees',intervals:'Intervals · root, then interval',chords:'Chords · type, then root'};
+const DAILY_TIME={drone:'~8 min',intervals:'~12 min',chords:'~8 min'};
+const DAY_TOTAL=90, DAY_DONE_ANSWERS=60;       // answers for a full day / for the day to count for the streak
+const DIR_ROTATION=['asc','desc','random','harmonic'];
+const DIR_TEXT={asc:'ascending',desc:'descending',random:'up & down',harmonic:'harmonic (together)'};
+const IV_LADDER=[[7,5,12],[4,3],[2,1],[9,8],[10,11],[6,0]];
+const IV_SHORT={0:'Unison',1:'m2',2:'M2',3:'m3',4:'M3',5:'P4',6:'Dim5',7:'P5',8:'m6',9:'M6',10:'m7',11:'M7',12:'8ve'};
+const IV_MIN_LEVEL=0;                          // intervals start with P5 P4 8ve
+// Drone degrees (semitones above the tonic) and interval-question root notes (pitch classes).
+// Each level adds a small group; about a quarter of all the options at level 1.
+const DRONE_STEPS=[[0,4,7],[5],[2],[9],[11],[3,10],[8,1],[6]];
+const ROOT_LADDER=[[0,5,7],[2,9],[4,11],[10,3],[8,1],[6]];
+const CHORD_ROOT_LADDER=[[0,2,7],[9,4],[5,11],[10,3],[8,1],[6]];   // chord roots: open-chord roots first
+const LADDER_VERSION=2;                        // bump to move everyone back to the new level 1s once
+const CHORD_LADDER=[['maj','min'],['dim','aug'],['dom7','maj7','min7']];
+const DRONE_LADDER=DRONE_STEPS;
+const MASTERY=0.85, MASTERY_MIN=10, FREEZE_EVERY=7, MAX_FREEZES=2;
+
+const pad2=n=>String(n).padStart(2,'0');
+function localKey(d){ d=d||new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function dayNum(k){ const p=k.split('-').map(Number); return Math.round(Date.UTC(p[0],p[1]-1,p[2])/86400000); }
+function keyOfNum(n){ const d=new Date(n*86400000); return d.getUTCFullYear()+'-'+pad2(d.getUTCMonth()+1)+'-'+pad2(d.getUTCDate()); }
+const DAY_ZERO=dayNum('2026-01-01');
+function dayPlan(k){
+  const i=dayNum(k)-DAY_ZERO;
+  return {key:KEY_ROTATION[mod(i,12)], dir:DIR_ROTATION[mod(i,4)], playback:mod(i,2)?'arpeggio':'strum'};
+}
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/;
+const nonNeg=v=>{ const n=Math.floor(Number(v)); return (isFinite(n)&&n>0)?n:0; };
+function blankDay(){ return {drone:0,intervals:0,chords:0,correct:{drone:0,intervals:0,chords:0},
+  time:{drone:0,intervals:0,chords:0},done:false}; }
+function sanitizeDaily(raw){
+  const o={levels:{intervals:IV_MIN_LEVEL,drone:0,chords:0,roots:0,chordRoots:0},days:{},freezes:0,levelDay:'',ladderV:0};
+  if(!raw||typeof raw!=='object') return o;
+  const lv=(raw.levels&&typeof raw.levels==='object')?raw.levels:{};
+  const clamp=(v,lo,hi)=>Number.isInteger(v)?Math.min(Math.max(v,lo),hi):lo;
+  o.levels.intervals=clamp(lv.intervals,IV_MIN_LEVEL,IV_LADDER.length-1);
+  o.levels.drone=clamp(lv.drone,0,DRONE_LADDER.length-1);
+  o.levels.chords=clamp(lv.chords,0,CHORD_LADDER.length-1);
+  o.levels.roots=clamp(lv.roots,0,ROOT_LADDER.length-1);
+  o.levels.chordRoots=clamp(lv.chordRoots,0,CHORD_ROOT_LADDER.length-1);   // new 2026-12-17: starts at level 1
+  o.ladderV=Number.isInteger(raw.ladderV)?raw.ladderV:0;
+  if(o.ladderV<LADDER_VERSION){             // one-time: the smaller starting sets (2026-12-17)
+    o.levels.intervals=IV_MIN_LEVEL; o.levels.drone=0; o.levels.roots=0; o.ladderV=LADDER_VERSION; o.migrated=true; }
+  o.freezes=Math.min(nonNeg(raw.freezes),MAX_FREEZES);
+  if(typeof raw.levelDay==='string'&&DATE_RE.test(raw.levelDay)) o.levelDay=raw.levelDay;
+  if(raw.days&&typeof raw.days==='object'){
+    Object.keys(raw.days).forEach(k=>{
+      if(!DATE_RE.test(k)) return;
+      const e=raw.days[k]; if(!e||typeof e!=='object') return;
+      const d=blankDay(), cr=(e.correct&&typeof e.correct==='object')?e.correct:{};
+      const tm=(e.time&&typeof e.time==='object')?e.time:{};
+      DAILY_BLOCKS.forEach(b=>{ d[b]=nonNeg(e[b]); d.correct[b]=Math.min(nonNeg(cr[b]),d[b]);
+        d.time[b]=Math.min(nonNeg(tm[b]),6*3600); });            // seconds, capped at 6 h per block
+      d.done=!!e.done; if(e.frozen) d.frozen=true;
+      if(e.acc&&typeof e.acc==='object'){ d.acc={}; Object.keys(e.acc).forEach(id=>{ const t=e.acc[id]; if(!t||typeof t!=='object') return;
+        const items={}; if(t.items&&typeof t.items==='object') Object.keys(t.items).forEach(k=>items[k]=nonNeg(t.items[k]));
+        d.acc[id]={c:Math.min(nonNeg(t.c),nonNeg(t.n)),n:nonNeg(t.n),items}; }); }
+      if(Array.isArray(e.levelResult)) d.levelResult=e.levelResult.filter(x=>typeof x==='string').slice(0,10);
+      if(e.leveled) d.leveled=true;
+      if(e.ladders&&typeof e.ladders==='object'){ d.ladders={}; Object.keys(e.ladders).forEach(id=>{ const r=e.ladders[id]; if(!r||typeof r!=='object') return;
+        const n=nonNeg(r.attempts), sec=Math.min(Math.max(Number(r.seconds)||0,0),6*3600);
+        d.ladders[id]={level:Math.max(1,nonNeg(r.level)),attempts:n,correct:Math.min(nonNeg(r.correct),n),seconds:sec,avgSeconds:n?Math.round(sec/n*10)/10:0}; }); }
+      o.days[k]=d;
+    });
+  }
+  return o;
+}
+let dailyData=loadDaily();
+if(dailyData.migrated){ delete dailyData.migrated; try{ localStorage.setItem('earPracticeDaily',JSON.stringify(dailyData)); }catch(e){} }
+function loadDaily(){ try{ return sanitizeDaily(JSON.parse(localStorage.getItem('earPracticeDaily'))); }
+  catch(e){ return sanitizeDaily(null); } }
+function saveDaily(){ try{ localStorage.setItem('earPracticeDaily',JSON.stringify(dailyData)); }catch(e){} }
+function dayEntry(k){ return dailyData.days[k]||(dailyData.days[k]=blankDay()); }
+const dayAnswered=d=>DAILY_BLOCKS.reduce((a,b)=>a+Math.min(d[b]||0,DAILY_TARGET[b]),0);
+
+/* ---- levels (decided once at the start of each day; only ever go up) ---- */
+function mastered(cat,key){
+  const e=stats[cat]&&stats[cat][key];
+  return !!e&&e.t>=MASTERY_MIN&&statEntry(cat,key).pct>=MASTERY;
+}
+function ivLevelSet(lv){ let s=[]; for(let i=0;i<=lv;i++) s=s.concat(IV_LADDER[i]); return s; }
+function chordLevelSet(lv){ let s=[]; for(let i=0;i<=lv;i++) s=s.concat(CHORD_LADDER[i]); return s; }
+function droneLevelSet(lv){ let s=[]; for(let i=0;i<=lv;i++) s=s.concat(DRONE_STEPS[i]); return s.sort((a,b)=>a-b); }
+function chordRootLevelSet(lv){ let s=[]; for(let i=0;i<=lv;i++) s=s.concat(CHORD_ROOT_LADDER[i]); return s.sort((a,b)=>a-b); }
+function rootLevelSet(lv){ let s=[]; for(let i=0;i<=lv;i++) s=s.concat(ROOT_LADDER[i]); return s.sort((a,b)=>a-b); }
+/* ---- level-ups: judged on each full day's session ----
+   Each category (drone, intervals, interval roots, chord types, chord roots) is its own
+   ladder. When a day's session is finished (all 90 answered), each ladder's accuracy is
+   taken from THAT DAY's answers only: drone from the drone questions, intervals and
+   interval roots from the two steps of the interval questions, chord types and chord
+   roots from the two steps of the chord questions. A ladder at 85% or more goes up one
+   step, starting with the next session. Safeguard: each newly unlocked item (the
+   ladder's latest step) must have come up at least NEW_ITEM_MIN times that day,
+   otherwise it shows "needs more data". Days under 90 answers don't level anything up.
+   Levels never go down. */
+const NEW_ITEM_MIN=3;
+const LADDERS={
+  drone:     {name:'Drone',         cat:'droneDegree', steps:()=>DRONE_STEPS,       set:lv=>droneLevelSet(lv),     key:d=>DEG_LABEL[d], label:d=>DEG_LABEL[d]},
+  intervals: {name:'Intervals',     cat:'intervalIv',  steps:()=>IV_LADDER,         set:lv=>ivLevelSet(lv),        key:v=>NAME_BY_IV[v], label:v=>IV_SHORT[v]},
+  roots:     {name:'Interval roots',cat:'intervalRoot',steps:()=>ROOT_LADDER,       set:lv=>rootLevelSet(lv),      key:pc=>SOLFEGE[pc], label:pc=>SOLFEGE[pc]},
+  chords:    {name:'Chord types',   cat:'chordType',   steps:()=>CHORD_LADDER,      set:lv=>chordLevelSet(lv),     key:k=>CHORDS[k].name, label:k=>CHORDS[k].name},
+  chordRoots:{name:'Chord roots',   cat:'chordRoot',   steps:()=>CHORD_ROOT_LADDER, set:lv=>chordRootLevelSet(lv), key:pc=>SOLFEGE[pc], label:pc=>SOLFEGE[pc]}
+};
+const LADDER_BY_CAT={}; Object.keys(LADDERS).forEach(id=>LADDER_BY_CAT[LADDERS[id].cat]=id);
+function dailyTally(cat,key,correct){
+  const id=LADDER_BY_CAT[cat];
+  if(!id||!daily.active||!daily.session) return;
+  const d=dayEntry(daily.dateKey);
+  if(!d.acc) d.acc={};
+  const t=d.acc[id]||(d.acc[id]={c:0,n:0,items:{}});
+  t.n++; if(correct) t.c++;
+  t.items[key]=(t.items[key]||0)+1;
+  // per-day, per-ladder record for the progress chart (v14+): level, attempts, correct, time
+  tickClock();
+  const dt=Math.max(0,q.elapsed-(daily.stepMark||0)); daily.stepMark=q.elapsed;
+  if(!d.ladders) d.ladders={};
+  const lr=d.ladders[id]||(d.ladders[id]={level:dailyData.levels[id]+1,attempts:0,correct:0,seconds:0,avgSeconds:0});
+  lr.attempts++; if(correct) lr.correct++;
+  lr.seconds=Math.round((lr.seconds+dt)*10)/10;
+  lr.avgSeconds=Math.round(lr.seconds/lr.attempts*10)/10;
+}
+/* ---- daily quotas (v14) ----
+   Every day, each active item of each ladder comes up at least QUOTA_MIN times and
+   each newest item (the ladder's latest step) at least NEW_ITEM_MIN times, so the
+   full-day verdict always has enough data. The newest items also get NEW_WEIGHT x
+   weight. How: the chance of drawing an item that is still short today is at least
+   (questions still short) / (questions of that type left), which becomes 1 exactly
+   when the remaining questions are needed for the quota, so it can't be missed, and
+   the extra appearances are spread over the day rather than bunched at the end.
+   Only used inside the daily session; free practice is unchanged. */
+const QUOTA_MIN=2, NEW_WEIGHT=1.5, QUOTA_PUSH=1.5;
+const LADDER_BLOCK={drone:'drone',intervals:'intervals',roots:'intervals',chords:'chords',chordRoots:'chords'};
+function quotaCtx(id){
+  if(!daily.active||!daily.session) return null;
+  const Ld=LADDERS[id], lv=dailyData.levels[id], steps=Ld.steps();
+  const newest=new Set(lv<steps.length-1?steps[lv].map(Ld.key):[]);
+  const d=dayEntry(daily.dateKey), t=(d.acc&&d.acc[id])||{items:{}};
+  const need=k=>Math.max(0,(newest.has(k)?NEW_ITEM_MIN:QUOTA_MIN)-(t.items[k]||0));
+  const deficit=Ld.set(lv).map(Ld.key).reduce((a,k)=>a+need(k),0);
+  const b=LADDER_BLOCK[id], left=Math.max(1,DAILY_TARGET[b]-(d[b]||0));
+  return {newest,need,deficit,left,mustServe:()=>deficit>0&&deficit>=left};
+}
+// items: [{key,w}] from rankedWeights; nameOf maps an item key to its stats/tally name.
+function quotaPick(id,items,nameOf,avoid){
+  const Q=quotaCtx(id);
+  if(!Q||!items||!items.length) return weightedPick(items);
+  const nm=k=>typeof nameOf==='function'?nameOf(k):nameOf[k];
+  let all=items.map(it=>({key:it.key,w:it.w*(Q.newest.has(nm(it.key))?NEW_WEIGHT:1)}));
+  if(avoid!==undefined&&all.length>1){
+    const rest=all.filter(it=>it.key!==avoid);
+    // keep the repeat only if it is the one item that must come up right now
+    if(!(Q.mustServe()&&!rest.some(it=>Q.need(nm(it.key))>0))) all=rest;
+  }
+  const short=all.filter(it=>Q.need(nm(it.key))>0);
+  if(!short.length) return weightedPick(all);
+  const p=Math.min(1,QUOTA_PUSH*Q.deficit/Q.left);   // push a bit early so nothing gets squeezed at the end
+  if(Math.random()<p) return weightedPick(short.map(it=>({key:it.key,w:it.w*Q.need(nm(it.key))})));
+  return weightedPick(all);
+}
+/* ---- progress history (read-only; for the progress chart) ----
+   One row per day for a ladder: {date, level, attempts, correct, avgSeconds, inferred}.
+   v14+ days carry d.ladders (exact level and time). Days from v12-v13 (since
+   2026-12-17) only have the day's tally d.acc: attempts/correct are exact, the level is
+   inferred backwards from today's level and the recorded level-ups, avgSeconds unknown.
+   Older days have no per-ladder data. Nothing is written back. */
+function ladderHistory(id){
+  const Ld=LADDERS[id], up=new RegExp('^&#11014; '+Ld.name+' \\d');
+  const keys=Object.keys(dailyData.days).sort().reverse();
+  let cur=dailyData.levels[id]+1; const out=[];
+  keys.forEach(k=>{
+    const d=dailyData.days[k];
+    const rose=Array.isArray(d.levelResult)&&d.levelResult.some(x=>up.test(x));
+    if(rose) cur--;
+    const lr=d.ladders&&d.ladders[id], t=d.acc&&d.acc[id];
+    if(lr) out.push({date:k,level:lr.level,attempts:lr.attempts,correct:lr.correct,avgSeconds:lr.avgSeconds,inferred:false});
+    else if(t&&t.n) out.push({date:k,level:cur,attempts:t.n,correct:t.c,avgSeconds:null,inferred:true});
+  });
+  return out.reverse();
+}
+// {pct, n, enough, ready} for one ladder from one day's tally
+function dayLadderResult(id,d){
+  const Ld=LADDERS[id], lv=dailyData.levels[id], t=d&&d.acc&&d.acc[id];
+  if(!t||!t.n) return {pct:0,n:0,enough:false,ready:false};
+  const newest=Ld.steps()[lv].map(Ld.key);
+  const enough=newest.every(k=>(t.items[k]||0)>=NEW_ITEM_MIN);
+  const pct=t.c/t.n;
+  return {pct,n:t.n,enough,ready:enough&&pct>=MASTERY};
+}
+// Called once when the day reaches 90/90.
+function applyDayLevelUps(k){
+  const d=dayEntry(k);
+  if(d.leveled||dayAnswered(d)<DAY_TOTAL) return [];
+  const L=dailyData.levels, out=[], ups=[];
+  Object.keys(LADDERS).forEach(id=>{
+    const Ld=LADDERS[id], steps=Ld.steps(), r=dayLadderResult(id,d), pc=Math.round(r.pct*100);
+    if(L[id]>=steps.length-1){ out.push(`${Ld.name} ${pc}% &middot; all unlocked`); return; }
+    if(r.ready){ L[id]++; const add=steps[L[id]].map(Ld.label).join(', ');
+      ups.push(`${Ld.name}: +${add}`); out.push(`&#11014; ${Ld.name} ${pc}% &rarr; level ${L[id]+1}: +${add}`); }
+    else if(!r.enough) out.push(`${Ld.name} ${pc}% &middot; not judged: a new item came up under ${NEW_ITEM_MIN} times`);
+    else out.push(`${Ld.name} ${pc}% / 85% &mdash; stays`);
+  });
+  d.leveled=true; d.levelResult=out; saveDaily();
+  return ups;
+}
+function updateLevels(){ return []; }      // legacy entry point; level-ups happen in applyDayLevelUps
+function lastFullDay(beforeKey){
+  return Object.keys(dailyData.days).filter(k=>k<beforeKey&&dailyData.days[k].acc&&dayAnswered(dailyData.days[k])>=DAY_TOTAL).sort().pop();
+}
+function levelText(id){
+  const Ld=LADDERS[id], lv=dailyData.levels[id], steps=Ld.steps(), next=steps[lv+1];
+  let t=`Level ${lv+1}/${steps.length} – ${Ld.set(lv).map(Ld.label).join(' ')}`;
+  if(!next) return t+' &middot; all unlocked';
+  const today=dailyData.days[daily.dateKey], tr=today&&today.acc&&today.acc[id];
+  const lk=lastFullDay(daily.dateKey), ld=lk&&dailyData.days[lk].acc[id];
+  const pc=x=>Math.round(x.c/x.n*100)+'%';
+  t+=`<br>&nbsp;&nbsp;next: ${next.map(Ld.label).join(' ')} at 85% over a full day`;
+  if(tr&&tr.n&&!today.leveled) t+=` &middot; today so far <b>${pc(tr)}</b>`;
+  if(ld&&ld.n) t+=` &middot; last full day ${pc(ld)}`;
+  return t;
+}
+
+/* ---- streak & freezes ---- */
+const isKept=k=>{ const d=dailyData.days[k]; return !!(d&&(d.done||d.frozen)); };
+function streakInfo(today){
+  let n=dayNum(today), cur=0;
+  if(!isKept(today)) n--;                                   // today is still open
+  for(let g=0;g<5000&&isKept(keyOfNum(n));g++,n--) if(dailyData.days[keyOfNum(n)].done) cur++;
+  let best=0,run=0,prev=null;
+  Object.keys(dailyData.days).filter(isKept).map(dayNum).sort((a,b)=>a-b).forEach(x=>{
+    if(prev===null||x!==prev+1) run=0;
+    if(dailyData.days[keyOfNum(x)].done) run++;
+    if(run>best) best=run; prev=x;
+  });
+  return {cur,best:Math.max(best,cur)};
+}
+// Missed days between the last kept day and today are covered by freezes, if there
+// are enough of them. Runs on load and whenever the plan opens.
+function reconcileFreezes(today){
+  const tn=dayNum(today); let last=null;
+  Object.keys(dailyData.days).forEach(k=>{ if(isKept(k)){ const n=dayNum(k); if(n<tn&&(last===null||n>last)) last=n; } });
+  if(last===null) return;
+  const gap=tn-last-1;
+  if(gap<=0||gap>dailyData.freezes) return;
+  for(let n=last+1;n<tn;n++) dayEntry(keyOfNum(n)).frozen=true;
+  dailyData.freezes-=gap; saveDaily();
+}
+function markDayDone(k){
+  const d=dayEntry(k);
+  if(d.done||dayAnswered(d)<DAY_DONE_ANSWERS) return;
+  d.done=true;
+  const s=streakInfo(k).cur;
+  if(s>0&&s%FREEZE_EVERY===0&&dailyData.freezes<MAX_FREEZES){ dailyData.freezes++; daily.earnedFreeze=true; }
+}
+
+/* ---- session: ONE fully shuffled stream ----
+   All 90 questions of the day (30 drone + 35 root-then-interval + 25 chord) come in a
+   random order, question by question (interleaving), never more than 3 of one type in
+   a row. Inside each type everything that can vary does too: interval direction
+   (up / down / together), chord playback (strum / arpeggio), no immediate repeats of
+   the same interval or chord type, and a random instrument per question. The drone
+   keeps the key of the day; it fades in for drone questions and out for the others.
+   Resume is built in: the next type is drawn from what is still left today, so
+   closing the app mid-session simply continues from the stored counts. daily.block
+   always names the type of the question on screen, so stats, counts and the clock
+   are booked to the right type. */
+const daily={active:false,block:null,dateKey:'',plan:null,progMode:false,levelUps:[],banner:'',earnedFreeze:false,
+  session:false,dispatching:false,lastIv:null,lastChord:null,run:[],freshDrone:false};
+const TYPE_LABEL={drone:'Drone · degree',intervals:'Interval',chords:'Chord'};
+const MAX_RUN=3;
+const MIX_DIRS=['asc','desc','harmonic'];
+const SESSION_INSTRUMENTS=['classic','steel','electric','piano','marimba','organ','pad'];
+const q={running:false,elapsed:0};                       // per-question timer
+function dailyPrefix(){ return ''; }   // progress (n/90) is on the clock bar
+function dailyBlockDone(){ return daily.active&&dayEntry(daily.dateKey)[daily.block]>=DAILY_TARGET[daily.block]; }
+function dailyRecord(block,correct){
+  if(!daily.active||daily.block!==block) return;
+  q.running=false;                                      // the answer is in: stop the question timer
+  const d=dayEntry(daily.dateKey);
+  d[block]++; if(correct) d.correct[block]++;
+  markDayDone(daily.dateKey);
+  if(dayAnswered(d)>=DAY_TOTAL&&!d.leveled) daily.levelUps=applyDayLevelUps(daily.dateKey);
+  saveDaily();
+}
+function openDaily(){
+  if(daily.active) flushClock();          // bank the time before leaving
+  clock.paused=false; q.running=false;
+  popSettings(); stopDroneSound();
+  ['result','chordResult','droneResult','cheatSheet','tips'].forEach(n=>overlay(n,false));
+  daily.active=false; daily.block=null; daily.progMode=false; daily.session=false; ivRootPcs=null; chordRootPcs=null;
+  const k=localKey();
+  if(daily.dateKey!==k){ daily.banner=''; daily.levelUps=[]; daily.earnedFreeze=false; }
+  daily.dateKey=k; daily.plan=dayPlan(k);
+  reconcileFreezes(k);
+  renderDaily(); show('daily'); renderClock();   // hide the session clock bar right away
+}
+function remainingOf(d){ const r={}; DAILY_BLOCKS.forEach(b=>r[b]=Math.max(0,DAILY_TARGET[b]-d[b])); return r; }
+function startSession(){
+  const L=dailyData.levels, p=daily.plan, d=dayEntry(daily.dateKey), r=remainingOf(d);
+  const ctx=`${DAY_TOTAL-dayAnswered(d)} questions left today, shuffled &middot; key of the day ${keyLabel(p.key.pc)}`;
+  showTips('session',true,()=>{
+    daily.active=true; daily.session=true; daily.banner=''; daily.run=[];
+    ivRootPcs=rootLevelSet(L.roots); chordRootPcs=chordRootLevelSet(L.chordRoots);
+    clock.paused=false; clock.last=Date.now();
+    pushSettings({intervals:ivLevelSet(L.intervals),intervalSteps:'two',direction:'asc',
+      chordTypes:chordLevelSet(L.chords),chordRoots:'all',chordPlayback:'strum',smartPractice:true});
+    score={ok:0,total:0}; ivTwo={rootOk:0,rootTotal:0,ivOk:0,ivTotal:0};
+    chordScore={typeOk:0,typeTotal:0,rootOk:0,rootTotal:0};
+    drone.score={ok:0,total:0};
+    refreshAnswerButtons(); refreshIvRootButtons(); buildChordTypeButtons(); refreshChordRootButtons();
+    // drone screen, set once for the session (key of the day, today's degree level)
+    drone.keyPc=p.key.pc; drone.degs=droneLevelSet(L.drone); drone.free=false; drone.muted=false; drone.q=null;
+    $('droneTitle').textContent='Drone · Scale Degrees';
+    $('droneKeyLbl').textContent='Key of '+keyLabel(drone.keyPc);
+    ['dronePlay','droneAnswers','droneHint'].forEach(id=>$(id).classList.remove('hidden'));
+    buildDroneButtons(); refreshDroneMute();
+    nextQ();
+  },ctx);
+}
+function pickType(r){
+  let open=DAILY_BLOCKS.filter(b=>r[b]>0);
+  const last=daily.run;
+  // never more than MAX_RUN of one type in a row, as long as another type is left
+  if(open.length>1&&last.length>=MAX_RUN&&last.slice(-MAX_RUN).every(t=>t===last[last.length-1]))
+    open=open.filter(t=>t!==last[last.length-1]);
+  let tot=0; open.forEach(t=>tot+=r[t]);
+  let x=Math.random()*tot;
+  for(const t of open){ x-=r[t]; if(x<=0) return t; }
+  return open[open.length-1];
+}
+function nextQ(){
+  const d=dayEntry(daily.dateKey), r=remainingOf(d);
+  if(!DAILY_BLOCKS.some(b=>r[b]>0)){ finishSession(); return; }
+  tickClock();                                   // book time so far to the previous question's type
+  const type=pickType(r);
+  daily.block=type; daily.run.push(type); if(daily.run.length>8) daily.run.shift();
+  settings.instrument=SESSION_INSTRUMENTS[Math.floor(Math.random()*SESSION_INSTRUMENTS.length)];
+  q.elapsed=0; q.running=true; daily.stepMark=0;
+  daily.dispatching=true;
+  try{
+    if(type==='drone'){
+      const wasOn=!screens.dronePractice.classList.contains('hidden');
+      if(!wasOn) show('dronePractice');
+      drone.active=true;
+      daily.freshDrone=!droneNodes;
+      if(!droneNodes&&!drone.muted) startDroneSound(drone.keyPc,0.6);
+      updateDroneScore(); newDroneQuestion();
+    }else if(type==='intervals'){
+      settings.direction=pickIvDirection();
+      refreshIvRootButtons();                    // reachable roots depend on the direction
+      if(screens.practice.classList.contains('hidden')) show('practice');   // also fades the drone out
+      updateScore(); newQuestion();
+    }else{
+      settings.chordPlayback=Math.random()<0.5?'strum':'arpeggio';
+      if(screens.chordPractice.classList.contains('hidden')) show('chordPractice');
+      updateChordScore(); newChordQuestion();
+    }
+  }finally{ daily.dispatching=false; }
+  renderClock();
+}
+function finishSession(){
+  flushClock();
+  daily.banner=`&#10003; Session complete &mdash; all ${DAY_TOTAL} questions answered`;
+  openDaily();
+}
+function finishDailyBlock(){ if(daily.session) nextQ(); else openDaily(); }   // legacy path
+function startDailyProgressions(){
+  showTips('prog',true,()=>{
+    pushSettings({progRoots:[daily.plan.key.pc],progScales:['major'],progChoice:'random'});
+    daily.progMode=true;
+    startProgression();
+  },`Optional cool-down · key of ${keyLabel(daily.plan.key.pc)} · name each chord before you look`);
+}
+function paceInfo(b,d){
+  const n=d[b]; if(n<PACE_MIN_ANSWERS) return null;
+  const perQ=d.time[b]/n, r=perQ/TYPE_GOAL[b];
+  return {perQ,cls:r>1+PACE_TOL?'slow':r<1-PACE_TOL?'fast':'ok',label:r>1+PACE_TOL?'slow':r<1-PACE_TOL?'fast':'on pace'};
+}
+function renderDaily(){
+  const k=daily.dateKey, p=daily.plan, d=dayEntry(k), st=streakInfo(k);
+  const n=dayAnswered(d), full=n>=DAY_TOTAL;
+  let h=`<h2>Daily Practice</h2>`;
+  h+=`<div class="dsub">${k} &middot; key of the day <b>${keyLabel(p.key.pc)}</b> &middot; &#128293; <b>${st.cur}</b>-day streak`
+    +` &middot; best ${st.best} &middot; &#10052; ${dailyData.freezes}/${MAX_FREEZES} freezes</div>`;
+  if(d.levelResult&&d.levelResult.length){        // today's full-day verdict, per category
+    const ups=d.levelResult.filter(x=>x.indexOf('&#11014;')===0);
+    if(ups.length) h+=`<div class="dbanner up">Level up! ${ups.map(x=>x.replace('&#11014; ','')).join('<br>')}</div>`;
+    const rest=d.levelResult.filter(x=>x.indexOf('&#11014;')!==0);
+    if(rest.length) h+=`<div class="dbanner part">${rest.join('<br>')}</div>`;
+    h+=`<div class="dsub">Category % = that step alone (e.g. interval roots counts only the root answers); 85% over the day levels it up. The % on each card below = questions with <i>both</i> steps right, so it is lower.</div>`;
+  }
+  if(daily.banner) h+=`<div class="dbanner ok">${daily.banner}</div>`;
+  if(full){
+    h+=`<div class="bigstreak">&#128293; ${st.cur}</div><div class="dsub" style="text-align:center">day streak &middot; full day complete &#10003;&#10003;</div>`;
+  }else if(d.done){
+    h+=`<div class="dbanner part">&#10003; Today counts for your streak (${DAY_DONE_ANSWERS}+ of ${DAY_TOTAL}). Finish all ${DAY_TOTAL} for a full check.</div>`;
+  }
+  if(daily.earnedFreeze) h+=`<div class="dbanner up">&#10052; ${FREEZE_EVERY} days in a row &mdash; you earned a streak freeze!</div>`;
+  h+=`<div class="dblock${full?' done':' cur'}"><div class="dnum">${full?'&#10003;':'&#9654;'}</div>`
+    +`<div class="dinfo"><div class="dname">One shuffled session &middot; ${n}/${DAY_TOTAL}</div>`
+    +`<div class="dmeta">Drone, interval and chord questions mixed at random, with a random instrument each time.`
+    +` ${DAY_DONE_ANSWERS} answers keep the streak (&#10003;), ${DAY_TOTAL} complete the day (&#10003;&#10003;). ~30 min.</div></div></div>`;
+  const detail={drone:`Key ${keyLabel(p.key.pc)} &middot; ${levelText('drone')}`,
+    intervals:`Root, then interval &middot; up / down / together<br>Intervals ${levelText('intervals')}<br>Roots ${levelText('roots')}`,
+    chords:`Type, then root &middot; strum / arpeggio<br>Types ${levelText('chords')}<br>Roots ${levelText('chordRoots')}`};
+  DAILY_BLOCKS.forEach(b=>{
+    const fin=d[b]>=DAILY_TARGET[b];
+    const pct=d[b]?` &middot; ${Math.round(d.correct[b]/d[b]*100)}%${b==='drone'?'':' both right'}`:'';
+    const pi=paceInfo(b,d);
+    const tm=d.time[b]>=1?`<br>&#9201; ${fmtTime(d.time[b])}`
+      +(d[b]?` &middot; <span class="pace ${pi?pi.cls:''}" style="font-weight:700;color:${pi?(pi.cls==='ok'?'var(--green)':pi.cls==='slow'?'var(--accent)':'#5c9dff'):'inherit'}">${Math.round(d.time[b]/d[b])}s/q</span> (goal ~${TYPE_GOAL[b]}s)`:''):'';
+    h+=`<div class="dblock${fin?' done':''}"><div class="dnum">${fin?'&#10003;':''}</div>`
+      +`<div class="dinfo"><div class="dname">${TYPE_LABEL[b]==='Drone · degree'?'Drone · scale degree':TYPE_LABEL[b]}</div>`
+      +`<div class="dmeta">${detail[b]}</div></div>`
+      +`<div class="dprog"><b>${Math.min(d[b],DAILY_TARGET[b])}/${DAILY_TARGET[b]}</b>${pct}${tm}</div></div>`;
+  });
+  const tot=dayTotal(d);
+  if(tot>=1){
+    const r=tot/DAY_SEC;
+    const note=full?(r>1+PACE_TOL?' &mdash; a bit long; it\'s fine, but the plan is sized for ~30 min'
+      :r<1-PACE_TOL?' &mdash; quick; slow down and sing each answer before choosing':' &mdash; right on target'):'';
+    h+=`<div class="dsub" style="text-align:center">&#9201; Time today <b>${fmtTime(tot)}</b> / ~${fmtTime(DAY_SEC)}${note}</div>`;
+  }
+  if(full){
+    const tomorrow=dayPlan(keyOfNum(dayNum(k)+1));
+    h+=`<div class="dsub" style="text-align:center">That's today's training. Come back tomorrow &mdash; key of <b>${keyLabel(tomorrow.key.pc)}</b>.</div>`;
+    h+=`<div class="dsub" style="text-align:center">Optional 2&ndash;3 min cool-down: play progressions in today's key and name each chord by ear.</div>`;
+    h+=`<div class="dbtns"><button class="btn-cancel" data-act="home" style="padding:12px 22px;border-radius:12px;">Home</button>`
+      +`<button class="go-btn" data-act="prog">Progressions in ${KEY_NAME[p.key.pc]}</button></div>`;
+  }else{
+    h+=`<div class="dbtns"><button class="btn-cancel" data-act="home" style="padding:12px 22px;border-radius:12px;">${d.done?'Done for today':'Back'}</button>`
+      +`<button class="go-btn" data-act="start">${n?'Continue':'Start'} session</button></div>`;
+  }
+  $('dailyCard').innerHTML=h;
+}
+$('dailyCard').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]'); if(!b) return;
+  unlockAudio();
+  if(b.dataset.act==='home') show('home');
+  else if(b.dataset.act==='start') startSession();
+  else if(b.dataset.act==='prog') startDailyProgressions();
+});
+$('dailyGo').addEventListener('click',()=>{ unlockAudio(); openDaily(); });
+function refreshHomeDaily(){
+  const k=localKey(); reconcileFreezes(k);
+  const st=streakInfo(k), d=dailyData.days[k], n=d?dayAnswered(d):0;
+  const today=n>=DAY_TOTAL?'today &#10003;&#10003;':(d&&d.done)?`today &#10003; (${n}/${DAY_TOTAL})`:`today ${n}/${DAY_TOTAL}`;
+  $('homeStreak').innerHTML=`&#128293; ${st.cur}-day streak &middot; best ${st.best} &middot; &#10052; ${dailyData.freezes} &middot; ${today}`;
+}
+/* ---- chronometer (informational only, never forces anything) ----
+   Session clock "Today mm:ss / ~30:00" plus a per-question timer against the goal for
+   that question type (turns orange past the goal; stops when the answer is in).
+   Counts while a session question or its result card is on screen and the app is
+   visible; pauses on the plan / tip cards (including the "?" tip), when the app is
+   hidden, or when the bar is tapped. Time accumulates per type per day in
+   earPracticeDaily, so resuming continues the clock. */
+const BLOCK_SEC={drone:8*60,intervals:12*60,chords:8*60};
+const TYPE_GOAL={drone:16,intervals:21,chords:19};        // seconds per question
+const DAY_SEC=30*60, PACE_TOL=0.25, PACE_MIN_ANSWERS=3;
+const clock={paused:false,last:0,sinceSave:0};
+const BLOCK_SCREENS={drone:['dronePractice','droneResult'],intervals:['practice','result'],chords:['chordPractice','chordResult','cheatSheet']};
+const fmtTime=s=>{ s=Math.max(0,Math.floor(s)); return pad2(Math.floor(s/60))+':'+pad2(s%60); };
+const fmtShort=s=>{ s=Math.max(0,Math.floor(s)); return Math.floor(s/60)+':'+pad2(s%60); };
+const dayTotal=d=>DAILY_BLOCKS.reduce((a,b)=>a+((d.time&&d.time[b])||0),0);
+function onBlockScreen(){
+  if(!daily.active||!daily.block) return false;
+  if(!screens.tips.classList.contains('hidden')) return false;
+  return BLOCK_SCREENS[daily.block].some(n=>!screens[n].classList.contains('hidden'));
+}
+function clockRunning(){ return onBlockScreen()&&!clock.paused&&!document.hidden; }
+function renderClock(){
+  const el=$('dailyClock'), show=onBlockScreen();
+  el.classList.toggle('hidden',!show);
+  document.body.classList.toggle('daily-on',show);
+  if(!show) return;
+  const b=daily.block, d=dayEntry(daily.dateKey);
+  let l1=clock.paused?'&#9208; ':'&#9201; ';
+  l1+=`Today <b>${fmtTime(dayTotal(d))}</b> / ~${fmtTime(DAY_SEC)} &middot; <b>${dayAnswered(d)}</b>/${DAY_TOTAL}`;
+  if(clock.paused) l1+=` &middot; paused &mdash; tap to resume`;
+  else{
+    const short={drone:'D',intervals:'I',chords:'C'};
+    l1+=' &middot; '+DAILY_BLOCKS.map(t=>{ const pi=paceInfo(t,d);
+      return `<span class="pace ${pi?pi.cls:''}" title="${TYPE_LABEL[t]}: average seconds per question (goal ~${TYPE_GOAL[t]}s)">${short[t]} ${pi?Math.round(pi.perQ)+'s':'&ndash;'}</span>`; }).join(' ');
+  }
+  const over=q.elapsed>TYPE_GOAL[b];
+  const l2=`<span class="qtype">${TYPE_LABEL[b]}</span> &middot; ${INSTRUMENT_LABELS[settings.instrument]||''}`
+    +` &middot; <span class="${over?'qover':''}">This question <b>${fmtShort(q.elapsed)}</b> / ~${TYPE_GOAL[b]}s</span>`;
+  // The "?" button is created once and never re-rendered, so a tap on it can't be lost
+  // to the once-a-second refresh.
+  if(!el.querySelector('#qHelp'))
+    el.innerHTML=`<div class="l1"></div><div class="l2"><span class="l2t"></span> <button class="qhelp" id="qHelp" title="How to answer this type">?</button></div>`;
+  el.querySelector('.l1').innerHTML=l1;
+  el.querySelector('.l2t').innerHTML=l2;
+  el.classList.toggle('paused',clock.paused);
+}
+function tickClock(){
+  const now=Date.now();
+  if(clockRunning()&&clock.last){
+    const dt=Math.min((now-clock.last)/1000,5);      // a long gap (sleep, background) is not counted
+    const d=dayEntry(daily.dateKey); d.time[daily.block]+=dt;
+    if(q.running) q.elapsed+=dt;
+    clock.sinceSave+=dt;
+    if(clock.sinceSave>=5){ clock.sinceSave=0; saveDaily(); }
+  }
+  clock.last=now;
+  renderClock();
+}
+function flushClock(){ tickClock(); clock.sinceSave=0; saveDaily(); }
+setInterval(tickClock,1000);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushClock(); else clock.last=Date.now(); });
+$('dailyClock').addEventListener('click',e=>{
+  if(e.target.closest('#qHelp')){                    // "?" : this type's tip; the clock pauses while it is open
+    tickClock();
+    showTips(daily.block,true,()=>{ clock.last=Date.now(); },`${TYPE_LABEL[daily.block]} &middot; the clock is paused while this is open`);
+    $('tipsBack').onclick=()=>{ overlay('tips',false); clock.last=Date.now(); };
+    renderClock(); return;
+  }
+  tickClock(); clock.paused=!clock.paused; clock.last=Date.now(); saveDaily(); renderClock();
+});
+
+// 12-week calendar of completed days, for the Stats panel.
+function renderHeatmap(){
+  const today=localKey(), tn=dayNum(today);
+  const dow=mod(new Date().getDay()-1,7);              // Monday = 0
+  const start=tn-dow-77, cell=13, gap=3, W=12*(cell+gap)+24, H=7*(cell+gap)+4;
+  let svg=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+  ['M','','W','','F','',''].forEach((l,r)=>{ if(l) svg+=`<text x="0" y="${r*(cell+gap)+cell-2}" fill="#777" font-size="10">${l}</text>`; });
+  for(let w=0;w<12;w++) for(let r=0;r<7;r++){
+    const n=start+w*7+r; if(n>tn) continue;
+    const d=dailyData.days[keyOfNum(n)];
+    let c='#1f1f1f';
+    if(d){ const nb=dayAnswered(d);
+      if(nb>=DAY_TOTAL) c='var(--accent)'; else if(d.done) c='#a85a12';
+      else if(d.frozen) c='var(--blue)'; else if(DAILY_BLOCKS.some(b=>d[b]>0)) c='#3a2a18'; }
+    svg+=`<rect x="${24+w*(cell+gap)}" y="${r*(cell+gap)}" width="${cell}" height="${cell}" rx="2" fill="${c}"`
+      +`${n===tn?' stroke="#fff" stroke-width="1"':''}><title>${keyOfNum(n)}</title></rect>`;
+  }
+  svg+='</svg>';
+  const st=streakInfo(today);
+  // practice time over the last 7 days (today included)
+  let wk=0, wkDays=0;
+  for(let n=tn-6;n<=tn;n++){ const d=dailyData.days[keyOfNum(n)]; const s=d?dayTotal(d):0; wk+=s; if(s>=60) wkDays++; }
+  const wkLine=`Last 7 days: average <b style="color:var(--text)">${fmtTime(wk/7)}</b> per day`
+    +(wkDays?` &middot; ${fmtTime(wk/wkDays)} on the ${wkDays} day${wkDays===1?'':'s'} you practised`:'')+` &middot; target ~30:00`;
+  return `<div class="heat-wrap"><div class="stat-title">Daily practice &mdash; last 12 weeks &middot; &#128293; ${st.cur} (best ${st.best}) &middot; &#10052; ${dailyData.freezes}</div>`
+    +`<div class="dsub" style="margin-bottom:8px;">${wkLine}</div>${svg}`
+    +`<div class="heat-legend"><span style="--c:var(--accent)">90/90</span><span style="--c:#a85a12">60+ (counts)</span>`
+    +`<span style="--c:#3a2a18">started</span><span style="--c:var(--blue)">freeze used</span></div></div>`;
+}
+
+/* ===================== INSTALACION / PWA =====================
+   Todo esto es opcional y va protegido: si el archivo se abre localmente (file://) o el
+   navegador no lo soporta, falla en silencio y la app funciona igual que siempre. */
+/* ===================== MOVE PROGRESS BETWEEN DEVICES (v15) =====================
+   Export writes one JSON file (or text) with settings, stats, daily data, app version and
+   time. Import validates it, shows a summary, asks, keeps a backup of this device's data
+   (Undo), then MERGES:
+   - days: union; a date present on both sides keeps the more complete session as one
+     unit (kept for the streak > more answers > more time), never the two added together;
+   - levels: the higher one per ladder; freezes: never fewer than either side had (the
+     up-to-date side's balance when one history already contains the other);
+   - stats: per item the entry with more attempts (no double counting);
+   - settings / tip choices: this device's own stay; adopted only if it has none yet.
+   Merging is idempotent: importing the same file again changes nothing. */
+const XFER_FORMAT=1, IMPORT_BACKUP_KEY='earPracticeImportBackup';
+const STORE_KEYS=['earPracticeSettings','earPracticeStats','earPracticeDaily','earPracticeTips'];
+const escHtml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function storedJSON(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function exportPayload(){
+  saveDaily(); saveStats();
+  return {app:'earPractice',format:XFER_FORMAT,version:APP_VERSION,exportedAt:new Date().toISOString(),
+    settings:storedJSON('earPracticeSettings')||(settingsBackup||settings),
+    stats:storedJSON('earPracticeStats')||stats, daily:storedJSON('earPracticeDaily')||dailyData,
+    tips:storedJSON('earPracticeTips')||tipsPrefs};
+}
+// -> {daily,stats,settings,tips,version,exportedAt} or throws Error with a readable message
+function parseImport(text){
+  let raw;
+  try{ raw=JSON.parse(String(text).trim()); }catch(e){ throw new Error('This is not an Ear Practice export (the text could not be read).'); }
+  if(!raw||typeof raw!=='object'||raw.app!=='earPractice') throw new Error('This is not an Ear Practice export.');
+  if(!Number.isInteger(raw.format)||raw.format>XFER_FORMAT) throw new Error('This export comes from a newer version of the app. Update this device first (close and reopen the app).');
+  if(!raw.daily||typeof raw.daily!=='object'||!raw.daily.days||typeof raw.daily.days!=='object') throw new Error('The export has no daily progress in it.');
+  const daily=sanitizeDaily(raw.daily); delete daily.migrated;
+  return {daily,stats:sanitizeStats(raw.stats),settings:(raw.settings&&typeof raw.settings==='object')?raw.settings:null,
+    tips:(raw.tips&&typeof raw.tips==='object')?raw.tips:null,
+    version:typeof raw.version==='string'?raw.version.slice(0,20):'?',
+    exportedAt:(typeof raw.exportedAt==='string'&&!isNaN(Date.parse(raw.exportedAt)))?raw.exportedAt:''};
+}
+const dayRank=d=>[d.done?2:(d.frozen?1:0),dayAnswered(d),dayTotal(d)];
+function betterDay(a,b){ const x=dayRank(a),y=dayRank(b); for(let i=0;i<3;i++){ if(y[i]>x[i]+1e-9) return b; if(y[i]<x[i]-1e-9) return a; } return a; }
+function withDaily(o,fn){ const keep=dailyData; dailyData=o; try{ return fn(); } finally{ dailyData=keep; } }
+// freezes earned / used, replayed over the days with the app's own rules
+function replayFreezes(o){
+  return withDaily(o,()=>{ let f=0;
+    Object.keys(o.days).sort().forEach(k=>{ const d=o.days[k];
+      if(d.done){ const s=streakInfo(k).cur; if(s>0&&s%FREEZE_EVERY===0&&f<MAX_FREEZES) f++; }
+      else if(d.frozen) f=Math.max(0,f-1); });
+    return f; });
+}
+function mergeDaily(a,b){
+  const o=JSON.parse(JSON.stringify(a)); let changed=false;
+  Object.keys(b.days).forEach(k=>{
+    const theirs=b.days[k], mine=o.days[k];
+    if(!mine){ o.days[k]=JSON.parse(JSON.stringify(theirs)); changed=true; }
+    else if(betterDay(mine,theirs)===theirs){ o.days[k]=JSON.parse(JSON.stringify(theirs)); changed=true; }
+  });
+  Object.keys(o.levels).forEach(id=>{ const v=b.levels&&b.levels[id]; if(Number.isInteger(v)&&v>o.levels[id]){ o.levels[id]=v; changed=true; } });
+  o.ladderV=Math.max(o.ladderV||0,b.ladderV||0);
+  if((b.levelDay||'')>(o.levelDay||'')) o.levelDay=b.levelDay;
+  // freezes are a balance (earned and spent), which the days alone cannot rebuild exactly:
+  // if the other side adds nothing, this side is the up-to-date one; if this side has no
+  // practice yet, take theirs; otherwise never fewer than either side had.
+  const empty=!Object.keys(a.days).some(k=>dayAnswered(a.days[k])>0||a.days[k].frozen);
+  if(changed) o.freezes=Math.min(MAX_FREEZES,empty?(b.freezes||0):Math.max(a.freezes||0,b.freezes||0));
+  const r=sanitizeDaily(o); delete r.migrated; return r;
+}
+function mergeStats(a,b){
+  const o=sanitizeStats(JSON.parse(JSON.stringify(a)));
+  STAT_CATS.forEach(cat=>{ const src=b&&b[cat]; if(!src) return;
+    Object.keys(src).forEach(k=>{ const mine=o[cat][k], theirs=src[k];
+      if(!mine||theirs.t>mine.t) o[cat][k]=JSON.parse(JSON.stringify(theirs)); }); });
+  return o;
+}
+function progressSummary(o){
+  return withDaily(o,()=>{ const today=localKey(), st=streakInfo(today);
+    const keys=Object.keys(o.days).filter(k=>dayAnswered(o.days[k])>0).sort();
+    return {streak:st.cur,best:st.best,days:keys.length,full:keys.filter(k=>dayAnswered(o.days[k])>=DAY_TOTAL).length,
+      last:keys.length?keys[keys.length-1]:'—',freezes:o.freezes,
+      levels:Object.keys(LADDERS).map(id=>LADDERS[id].name+' '+(o.levels[id]+1)+'/'+LADDERS[id].steps().length).join(' &middot; ')}; });
+}
+function summaryHtml(t,sum){
+  return `<tr><td>${t}</td><td>&#128293; ${sum.streak}-day streak (best ${sum.best}) &middot; &#10052; ${sum.freezes}<br>`
+    +`${sum.days} days practised, ${sum.full} full &middot; last ${escHtml(sum.last)}<br><span style="color:var(--muted)">${sum.levels}</span></td></tr>`;
+}
+let pendingImport=null;
+function xMsg(t,cls){ const m=$('xMsg'); m.className='xmsg'+(cls?' '+cls:''); m.innerHTML=t; }
+function refreshUndo(){ $('xUndo').classList.toggle('hidden',!localStorage.getItem(IMPORT_BACKUP_KEY)); }
+function startImport(text){
+  let imp; try{ imp=parseImport(text); }catch(e){ xMsg(escHtml(e.message),'err'); return; }
+  pendingImport=imp;
+  const merged=mergeDaily(dailyData,imp.daily);
+  const when=imp.exportedAt?new Date(imp.exportedAt).toLocaleString():'unknown time';
+  $('xDlgBody').innerHTML=`<div class="xsum">Exported ${escHtml(when)} from app ${escHtml(imp.version)}.<table>`
+    +summaryHtml('In the file',progressSummary(imp.daily))+summaryHtml('On this device',progressSummary(dailyData))
+    +summaryHtml('After merging',progressSummary(merged))+`</table></div>`
+    +`<div class="xhint">Nothing is deleted. This device's current data is kept as a backup, so you can undo the import.</div>`;
+  $('xDlg').classList.remove('hidden');
+}
+function applyImport(imp){
+  const backup={at:new Date().toISOString(),raw:{}};
+  STORE_KEYS.forEach(k=>backup.raw[k]=localStorage.getItem(k));
+  try{ localStorage.setItem(IMPORT_BACKUP_KEY,JSON.stringify(backup)); }catch(e){ xMsg('Could not save a backup on this device, so nothing was imported.','err'); return false; }
+  dailyData=mergeDaily(dailyData,imp.daily); saveDaily();
+  stats=mergeStats(stats,imp.stats); saveStats();
+  if(backup.raw.earPracticeSettings===null&&imp.settings){ settings=sanitizeSettings(imp.settings); saveSettings(); }
+  if(backup.raw.earPracticeTips===null&&imp.tips){ try{ localStorage.setItem('earPracticeTips',JSON.stringify(imp.tips)); }catch(e){} tipsPrefs=loadTipsPrefs(); }
+  refreshHomeDaily(); renderStats(); refreshUndo();
+  return true;
+}
+function undoImport(){
+  const b=storedJSON(IMPORT_BACKUP_KEY); if(!b||!b.raw) return;
+  STORE_KEYS.forEach(k=>{ const v=b.raw[k]; try{ if(v===null||v===undefined) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){} });
+  settings=loadSettings(); stats=loadStats(); dailyData=loadDaily(); delete dailyData.migrated; tipsPrefs=loadTipsPrefs();
+  localStorage.removeItem(IMPORT_BACKUP_KEY);
+  refreshHomeDaily(); renderStats(); refreshUndo();
+  xMsg('Import undone &mdash; this device is back to how it was before.','ok');
+}
+async function exportFile(){
+  const txt=JSON.stringify(exportPayload()), name='ear-practice-'+localKey()+'.json';
+  const touch=window.matchMedia&&matchMedia('(pointer:coarse)').matches;
+  if(touch&&navigator.canShare&&typeof File==='function'){
+    try{ const f=new File([txt],name,{type:'application/json'});
+      if(navigator.canShare({files:[f]})){ await navigator.share({files:[f],title:'Ear Practice progress'}); xMsg('Exported &mdash; open the file on the other device with <b>Import file</b>.','ok'); return; } }
+    catch(e){ if(e&&e.name==='AbortError') return; }
+  }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'})); a.download=name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);
+  xMsg('Saved <b>'+escHtml(name)+'</b> (Downloads). Move it to the other device and use <b>Import file</b>.','ok');
+}
+async function copyExport(){
+  const txt=JSON.stringify(exportPayload());
+  try{ await navigator.clipboard.writeText(txt); xMsg('Copied. On the other device: <b>Paste text</b>, paste, then <b>Read pasted text</b>.','ok'); }
+  catch(e){ $('xPasteBox').classList.remove('hidden'); const t=$('xText'); t.value=txt; t.focus(); t.select();
+    xMsg('Copy did not work here &mdash; the text is selected in the box: copy it by hand.',''); }
+}
+$('xExport').addEventListener('click',exportFile);
+$('xCopy').addEventListener('click',copyExport);
+$('xImport').addEventListener('click',()=>{ $('xFile').value=''; $('xFile').click(); });
+$('xFile').addEventListener('change',()=>{ const f=$('xFile').files&&$('xFile').files[0]; if(!f) return;
+  if(f.size>5e6){ xMsg('That file is too big to be an Ear Practice export.','err'); return; }
+  const r=new FileReader(); r.onload=()=>startImport(r.result); r.onerror=()=>xMsg('Could not read that file.','err'); r.readAsText(f); });
+$('xPaste').addEventListener('click',()=>{ $('xPasteBox').classList.toggle('hidden'); $('xText').value=''; $('xText').focus(); });
+$('xPasteGo').addEventListener('click',()=>startImport($('xText').value));
+$('xDlgNo').addEventListener('click',()=>{ pendingImport=null; $('xDlg').classList.add('hidden'); xMsg('Import cancelled &mdash; nothing changed.',''); });
+$('xDlgYes').addEventListener('click',()=>{ const imp=pendingImport; pendingImport=null; $('xDlg').classList.add('hidden');
+  if(imp&&applyImport(imp)){ const s=progressSummary(dailyData);
+    xMsg(`Merged &#10003; &mdash; &#128293; ${s.streak}-day streak, ${s.days} days practised. <b>Undo last import</b> restores the previous state.`,'ok'); $('xPasteBox').classList.add('hidden'); } });
+$('xUndo').addEventListener('click',undoImport);
+refreshUndo();
+
+const APP_VERSION='v15';                 // keep in step with CACHE in sw.js
+$('appVer').textContent='Ear Practice '+APP_VERSION;
+if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
+  // When a new version takes over (installed iPhone app), reload once so the new page
+  // is what runs, unless a practice session is open; then it waits for the home screen.
+  const hadController=!!navigator.serviceWorker.controller;
+  let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(!hadController||reloaded) return;
+    const reload=()=>{ if(reloaded) return; reloaded=true; try{ flushClock(); }catch(e){} location.reload(); };
+    if(!screens.home.classList.contains('hidden')) reload();
+    else{ const iv=setInterval(()=>{ if(!screens.home.classList.contains('hidden')){ clearInterval(iv); reload(); } },1000); }
+  });
+  window.addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+      // check for a new version every time the app comes back to the foreground
+      document.addEventListener('visibilitychange',()=>{ if(!document.hidden) reg.update().catch(()=>{}); });
+    }).catch(()=>{});
+  });
+}
+// Pide almacenamiento persistente: sin esto iOS puede borrar tus ajustes y estadisticas
+// si no abres la app durante varias semanas.
+if(navigator.storage&&navigator.storage.persist){
+  navigator.storage.persisted().then(p=>{ if(!p) navigator.storage.persist().catch(()=>{}); }).catch(()=>{});
+}
+/* Evita que la pantalla se apague mientras practicas (Safari 18.4+ y Chrome).
+   Se pide al entrar a un modo y se libera al volver al menu. */
+let wakeLock=null;
+function requestWakeLock(){
+  if(!('wakeLock' in navigator)||wakeLock) return;
+  try{
+    navigator.wakeLock.request('screen').then(w=>{
+      wakeLock=w; w.addEventListener('release',()=>{wakeLock=null;});
+    }).catch(()=>{});
+  }catch(e){}
+}
+function releaseWakeLock(){ try{ if(wakeLock){wakeLock.release();wakeLock=null;} }catch(e){} }
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){ wakeLock=null; return; }          // iOS lo libera solo al ocultar
+  if(screens.home.classList.contains('hidden')) requestWakeLock();
+});
+
+validateShapeTables();   // drop any malformed chord shape before it can be used
+show('home');
+</script>
+</body>
+</html>
