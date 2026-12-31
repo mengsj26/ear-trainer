@@ -5,7 +5,7 @@
    Si actualizas la app: cambia el numero de CACHE (v1 -> v2) y APP_VERSION en index.html.
    La pagina se pide a la red primero, asi que el telefono recibe la version nueva al
    abrir la app con conexion; sin conexion usa la copia guardada. */
-const CACHE = 'ear-practice-v15';
+const CACHE = 'ear-practice-v16';
 const ASSETS = [
   './',
   './index.html',

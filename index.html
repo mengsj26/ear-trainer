@@ -183,6 +183,9 @@
   .set-actions{display:flex;gap:12px;margin-top:8px;}
   .xfer{border-top:1px solid #2a2a2a;margin:16px 0 8px;padding-top:14px;}
   .xh{font-weight:800;font-size:15px;margin-bottom:6px;}
+  .xl{display:block;font-size:12px;color:var(--muted);margin:0 0 8px;} .xl input{display:block;width:100%;box-sizing:border-box;margin-top:4px;background:#0b0b0b;color:var(--text);border:1px solid #333;border-radius:10px;padding:10px;font-size:16px;}
+  #syncConnect{width:100%;padding:12px;border-radius:10px;min-height:44px;}
+  .home-sync{font-size:11px;color:var(--muted);margin-top:4px;} .home-sync.err{color:var(--accent);}
   .xhint{color:var(--muted);font-size:12px;line-height:1.45;margin-bottom:10px;}
   .xbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
   .xbtns button,#xUndo,#xPasteGo{padding:10px 8px;border-radius:10px;font-size:13px;min-height:44px;}
@@ -292,6 +295,7 @@
       <div class="name">Daily Practice</div>
       <div class="desc">Today's plan: drone, intervals and chords (~30 min). The app picks the key, the level and what to train.</div>
       <div class="streak-line" id="homeStreak">&#128293; 0-day streak</div>
+      <div class="home-sync hidden" id="homeSync"></div>
     </div>
     <button class="go-btn" id="dailyGo">GO</button>
   </div>
@@ -433,6 +437,21 @@
     <div style="color:var(--muted);font-size:12px;margin:-8px 0 14px;">Accuracy per answer &mdash; the low bars are what to train.
       An orange &#9679;n/10 means fewer than 10 attempts so far; the algorithm counts the missing ones as wrong and shows those more often.</div>
     <div id="statsBody"></div>
+    <div class="xfer" id="syncBox">
+      <div class="xh">&#9729; Automatic sync</div>
+      <div class="xhint">Keeps this device and your other devices in step through a private GitHub repository. Practice never waits for it; offline it syncs later.</div>
+      <div id="syncSetup">
+        <label class="xl">Repository<input id="syncRepo" type="text" autocapitalize="off" autocomplete="off" spellcheck="false"></label>
+        <label class="xl">Access key<input id="syncKey" type="password" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="github_pat_&hellip;"></label>
+        <button class="btn-save" id="syncConnect">Connect this device</button>
+        <div class="xhint" style="margin-top:8px">The key stays only in this browser, is sent only to GitHub, and is never in an export file.</div>
+      </div>
+      <div id="syncConnected" class="hidden">
+        <div class="xhint">Connected to <b id="syncRepoLbl"></b> &middot; key saved on this device (hidden)</div>
+        <div class="xbtns"><button class="btn-cancel" id="syncNowBtn">&#8635; Sync now</button><button class="btn-cancel" id="syncOff">Disconnect</button></div>
+      </div>
+      <div class="xmsg" id="syncStatus"></div>
+    </div>
     <div class="xfer" id="xfer">
       <div class="xh">Move progress between devices</div>
       <div class="xhint">Each device keeps its own progress. <b>Export</b> here, then <b>Import</b> on the other device:
@@ -2787,6 +2806,7 @@ function sanitizeDaily(raw){
     o.levels.intervals=IV_MIN_LEVEL; o.levels.drone=0; o.levels.roots=0; o.ladderV=LADDER_VERSION; o.migrated=true; }
   o.freezes=Math.min(nonNeg(raw.freezes),MAX_FREEZES);
   if(typeof raw.levelDay==='string'&&DATE_RE.test(raw.levelDay)) o.levelDay=raw.levelDay;
+  if(typeof raw.freezeStamp==='string'&&!isNaN(Date.parse(raw.freezeStamp))) o.freezeStamp=raw.freezeStamp.slice(0,30);   // when the freeze balance last changed (v16)
   if(raw.days&&typeof raw.days==='object'){
     Object.keys(raw.days).forEach(k=>{
       if(!DATE_RE.test(k)) return;
@@ -2986,14 +3006,14 @@ function reconcileFreezes(today){
   const gap=tn-last-1;
   if(gap<=0||gap>dailyData.freezes) return;
   for(let n=last+1;n<tn;n++) dayEntry(keyOfNum(n)).frozen=true;
-  dailyData.freezes-=gap; saveDaily();
+  dailyData.freezes-=gap; dailyData.freezeStamp=new Date().toISOString(); saveDaily();
 }
 function markDayDone(k){
   const d=dayEntry(k);
   if(d.done||dayAnswered(d)<DAY_DONE_ANSWERS) return;
   d.done=true;
   const s=streakInfo(k).cur;
-  if(s>0&&s%FREEZE_EVERY===0&&dailyData.freezes<MAX_FREEZES){ dailyData.freezes++; daily.earnedFreeze=true; }
+  if(s>0&&s%FREEZE_EVERY===0&&dailyData.freezes<MAX_FREEZES){ dailyData.freezes++; dailyData.freezeStamp=new Date().toISOString(); daily.earnedFreeze=true; }
 }
 
 /* ---- session: ONE fully shuffled stream ----
@@ -3103,6 +3123,7 @@ function nextQ(){
 }
 function finishSession(){
   flushClock();
+  if(typeof syncSoon==='function') syncSoon('finished',300);
   daily.banner=`&#10003; Session complete &mdash; all ${DAY_TOTAL} questions answered`;
   openDaily();
 }
@@ -3353,8 +3374,11 @@ function mergeDaily(a,b){
   // freezes are a balance (earned and spent), which the days alone cannot rebuild exactly:
   // if the other side adds nothing, this side is the up-to-date one; if this side has no
   // practice yet, take theirs; otherwise never fewer than either side had.
+  // v16: the balance carries the time it last changed (earned or spent): the newer one wins.
   const empty=!Object.keys(a.days).some(k=>dayAnswered(a.days[k])>0||a.days[k].frozen);
-  if(changed) o.freezes=Math.min(MAX_FREEZES,empty?(b.freezes||0):Math.max(a.freezes||0,b.freezes||0));
+  const sa=a.freezeStamp||'', sb=b.freezeStamp||'';
+  if(sa||sb){ if(sb>sa){ o.freezes=b.freezes||0; o.freezeStamp=sb; } else if(sa===sb) o.freezes=Math.max(a.freezes||0,b.freezes||0); }
+  else if(changed) o.freezes=Math.min(MAX_FREEZES,empty?(b.freezes||0):Math.max(a.freezes||0,b.freezes||0));
   const r=sanitizeDaily(o); delete r.migrated; return r;
 }
 function mergeStats(a,b){
@@ -3441,7 +3465,165 @@ $('xDlgYes').addEventListener('click',()=>{ const imp=pendingImport; pendingImpo
 $('xUndo').addEventListener('click',undoImport);
 refreshUndo();
 
-const APP_VERSION='v15';                 // keep in step with CACHE in sw.js
+/* ===================== AUTOMATIC SYNC (v16) =====================
+   Progress (daily data + stats, never settings or the key) lives in one JSON file,
+   progress.json, in a PRIVATE GitHub repository the user owns. Each device keeps a
+   fine-grained access key limited to that repository (Contents: read and write) in its
+   own browser storage only; it is sent nowhere but https://api.github.com and is never
+   part of an export or an import backup.
+   Every sync: download -> merge with the Import rules (mergeDaily / mergeStats, which are
+   idempotent: running it again changes nothing, stats are never added twice) -> upload
+   only if something changed, using the file's sha so that if another device wrote first
+   GitHub refuses, and we download, merge and try again. Practice never waits for it:
+   everything runs in the background; offline it just tries later. */
+const SYNC_TOKEN_KEY='earPracticeSyncToken', SYNC_META_KEY='earPracticeSyncMeta', SYNC_BACKUP_KEY='earPracticeSyncBackup';
+const SYNC_PATH='progress.json', SYNC_DEFAULT_REPO='mengsj26/ear-trainer-data', SYNC_EVERY_MS=2*60*1000;
+const GH_API='https://api.github.com';
+const sync={busy:false,again:false,timer:null};
+function syncMeta(){ const m=storedJSON(SYNC_META_KEY); return (m&&typeof m==='object')?m:{}; }
+function setSyncMeta(p){ const m=Object.assign(syncMeta(),p); try{ localStorage.setItem(SYNC_META_KEY,JSON.stringify(m)); }catch(e){} renderSyncStatus(); return m; }
+function syncToken(){ try{ return localStorage.getItem(SYNC_TOKEN_KEY)||''; }catch(e){ return ''; } }
+const syncOn=()=>!!(syncToken()&&syncMeta().repo);
+const REPO_RE=/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/;
+function b64encode(str){ const by=new TextEncoder().encode(str); let s=''; for(let i=0;i<by.length;i+=0x8000) s+=String.fromCharCode.apply(null,by.subarray(i,i+0x8000)); return btoa(s); }
+function b64decode(b64){ const s=atob(String(b64).replace(/\s+/g,'')); const by=new Uint8Array(s.length); for(let i=0;i<s.length;i++) by[i]=s.charCodeAt(i); return new TextDecoder().decode(by); }
+function canon(v){ if(Array.isArray(v)) return '['+v.map(canon).join(',')+']';
+  if(v&&typeof v==='object') return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+canon(v[k])).join(',')+'}'; return JSON.stringify(v); }
+class SyncError extends Error{ constructor(kind,msg){ super(msg); this.kind=kind; } }
+async function gh(path,opt,token){
+  let r;
+  try{ r=await fetch(GH_API+path,Object.assign({cache:'no-store'},opt||{},{headers:Object.assign({
+      'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'X-GitHub-Api-Version':'2022-11-28'},(opt&&opt.headers)||{})})); }
+  catch(e){ throw new SyncError('offline','Waiting for a connection'); }
+  if(r.status===401) throw new SyncError('auth','The key was rejected or has expired. Make a new key and paste it here.');
+  if(r.status===403||r.status===429){
+    if(r.headers.get('x-ratelimit-remaining')==='0'||r.status===429) throw new SyncError('later','GitHub asked to wait a little; trying again later.');
+    throw new SyncError('perm','The key is not allowed to do this. It needs Contents: Read and write on the progress repository.'); }
+  return r;
+}
+async function ghGetFile(repo,token){
+  const r=await gh(`/repos/${repo}/contents/${SYNC_PATH}?t=${Date.now()}`,{},token);
+  if(r.status===404) return null;
+  if(!r.ok) throw new SyncError('later','GitHub error '+r.status+'; trying again later.');
+  const j=await r.json();
+  if(!j||typeof j.sha!=='string') throw new SyncError('later','Unexpected answer from GitHub; trying again later.');
+  let text='';
+  if(typeof j.content==='string'&&j.encoding==='base64'&&j.content) text=b64decode(j.content);
+  else if(j.download_url||j.git_url){                    // files over 1 MB: fetch the raw blob
+    const b=await gh(`/repos/${repo}/git/blobs/${j.sha}`,{},token); const bj=await b.json(); text=b64decode(bj.content||''); }
+  return {sha:j.sha,text};
+}
+async function ghPutFile(repo,token,text,sha){
+  const body={message:'Ear Practice progress '+new Date().toISOString().slice(0,16).replace('T',' '),content:b64encode(text)};
+  if(sha) body.sha=sha;
+  const r=await gh(`/repos/${repo}/contents/${SYNC_PATH}`,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},token);
+  if(r.status===409||r.status===422) return {conflict:true};
+  if(r.status===404) throw new SyncError('perm','Repository not found, or the key cannot write to it.');
+  if(!r.ok) throw new SyncError('later','GitHub error '+r.status+'; trying again later.');
+  const j=await r.json(); return {sha:j&&j.content&&j.content.sha};
+}
+function syncPayload(){ return {app:'earPractice',format:XFER_FORMAT,kind:'sync',version:APP_VERSION,updatedAt:new Date().toISOString(),daily:dailyData,stats}; }
+function syncComparable(daily,st){ return canon({d:daily.days,l:daily.levels,f:daily.freezes,fs:daily.freezeStamp||'',s:st}); }
+function afterRemoteMerge(){
+  saveDaily(); saveStats();
+  if(!screens.home.classList.contains('hidden')) refreshHomeDaily();
+  if(!screens.stats.classList.contains('hidden')) renderStats();
+  if(!screens.daily.classList.contains('hidden')&&!daily.active) renderDaily();
+}
+async function syncNow(reason){
+  if(!syncOn()) return;
+  if(sync.busy){ sync.again=true; return; }
+  if(navigator.onLine===false){ setSyncMeta({state:'offline',msg:'Waiting for a connection'}); return; }
+  sync.busy=true; setSyncMeta({state:'busy'});
+  const repo=syncMeta().repo, token=syncToken();
+  try{
+    for(let attempt=0;attempt<4;attempt++){
+      const remote=await ghGetFile(repo,token);
+      if(syncToken()!==token) return;                 // disconnected meanwhile
+      if(remote&&remote.text){
+        let imp; try{ imp=parseImport(remote.text); }
+        catch(e){ throw new SyncError('bad','The progress file on GitHub is damaged or from a newer app version: '+e.message); }
+        const before=syncComparable(dailyData,stats);
+        const nd=mergeDaily(dailyData,imp.daily), ns=mergeStats(stats,imp.stats);
+        if(syncComparable(nd,ns)!==before){ dailyData=nd; stats=ns; afterRemoteMerge(); }
+        if(syncComparable(dailyData,stats)===syncComparable(imp.daily,imp.stats)){   // GitHub already has all of it
+          setSyncMeta({state:'ok',msg:'',last:new Date().toISOString(),sha:remote.sha}); return; }
+      }
+      flushClock();
+      const put=await ghPutFile(repo,token,JSON.stringify(syncPayload()),remote&&remote.sha);
+      if(put.conflict) continue;                        // another device wrote first: download, merge, retry
+      setSyncMeta({state:'ok',msg:'',last:new Date().toISOString(),sha:put.sha||''}); return;
+    }
+    throw new SyncError('later','Another device kept writing at the same time; trying again later.');
+  }catch(e){
+    const kind=e instanceof SyncError?e.kind:'later';
+    setSyncMeta({state:kind,msg:e instanceof SyncError?e.message:'Sync failed; trying again later.'});
+  }finally{
+    sync.busy=false;
+    if(sync.again){ sync.again=false; setTimeout(()=>syncNow('again'),1500); }
+  }
+}
+let syncSoonT=null;
+function syncSoon(reason,ms){ if(!syncOn()) return; clearTimeout(syncSoonT); syncSoonT=setTimeout(()=>syncNow(reason),ms==null?800:ms); }
+function fmtAgo(iso){ const t=Date.parse(iso); if(!t) return 'never'; const s=Math.round((Date.now()-t)/1000);
+  if(s<60) return 'just now'; if(s<3600) return Math.round(s/60)+' min ago'; if(s<86400) return Math.round(s/3600)+' h ago';
+  return new Date(t).toLocaleDateString(); }
+function syncStatusText(){
+  if(!syncToken()) return {cls:'',t:'Not connected on this device'};
+  const m=syncMeta(), last=m.last?'last synced '+fmtAgo(m.last):'not synced yet';
+  if(m.state==='busy') return {cls:'',t:'&#8635; Syncing&hellip; ('+last+')'};
+  if(m.state==='ok') return {cls:'ok',t:'&#10003; Synced &middot; '+last};
+  if(m.state==='offline') return {cls:'',t:'&#9729; Waiting for a connection &middot; '+last};
+  if(m.state==='auth'||m.state==='perm'||m.state==='bad') return {cls:'err',t:'&#9888; '+escHtml(m.msg||'Sync stopped')};
+  if(m.state==='later') return {cls:'',t:'&#9729; '+escHtml(m.msg||'Will retry')+' &middot; '+last};
+  return {cls:'',t:last};
+}
+function renderSyncStatus(){
+  const st=syncStatusText();
+  const el=$('syncStatus'); if(el){ el.className='xmsg '+st.cls; el.innerHTML=st.t; }
+  const hs=$('homeSync'); if(hs){ hs.classList.toggle('hidden',!syncToken()); hs.className='home-sync'+(syncToken()?'':' hidden')+(st.cls==='err'?' err':''); hs.innerHTML='&#9729; '+(st.cls==='err'?'Sync needs attention &mdash; open Stats':st.t.replace(/^&#[0-9]+; /,'')); }
+  const on=!!syncToken();
+  ['syncSetup'].forEach(id=>$(id)&&$(id).classList.toggle('hidden',on));
+  ['syncConnected'].forEach(id=>$(id)&&$(id).classList.toggle('hidden',!on));
+  if(on&&$('syncRepoLbl')) $('syncRepoLbl').textContent=syncMeta().repo||'';
+}
+async function connectSync(){
+  const repo=$('syncRepo').value.trim(), token=$('syncKey').value.trim();
+  const say=(t,c)=>{ const el=$('syncStatus'); el.className='xmsg '+(c||''); el.innerHTML=t; };
+  if(!REPO_RE.test(repo)){ say('Write the repository as <b>owner/name</b>, e.g. mengsj26/ear-trainer-data.','err'); return; }
+  if(!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(token)){ say('That does not look like a GitHub access key (it starts with <b>github_pat_</b>).','err'); return; }
+  say('Checking the key&hellip;');
+  try{
+    const r=await gh('/repos/'+repo,{},token);
+    if(r.status===404){ say('Repository not found, or this key has no access to it. Check the name and that the key was made for this repository.','err'); return; }
+    if(!r.ok){ say('GitHub answered '+r.status+'. Try again in a moment.','err'); return; }
+    const j=await r.json();
+    if(!j.private){ say('That repository is <b>public</b>: your progress would be visible to anyone. Use a private repository.','err'); return; }
+  }catch(e){ say(escHtml(e.message),'err'); return; }
+  // keep this device's data before the very first sync on it (never overwritten later)
+  try{ if(!localStorage.getItem(SYNC_BACKUP_KEY)){ const b={at:new Date().toISOString(),raw:{}}; STORE_KEYS.forEach(k=>b.raw[k]=localStorage.getItem(k)); localStorage.setItem(SYNC_BACKUP_KEY,JSON.stringify(b)); } }catch(e){}
+  try{ localStorage.setItem(SYNC_TOKEN_KEY,token); }catch(e){ say('This browser would not store the key.','err'); return; }
+  $('syncKey').value='';
+  setSyncMeta({repo,state:'busy',msg:'',last:''});
+  syncNow('connect');
+}
+function disconnectSync(){
+  try{ localStorage.removeItem(SYNC_TOKEN_KEY); }catch(e){}
+  setSyncMeta({state:'',msg:''});
+  const el=$('syncStatus'); el.className='xmsg'; el.innerHTML='Disconnected: the key is removed from this device. Your progress stays here.';
+}
+$('syncConnect').addEventListener('click',connectSync);
+$('syncNowBtn').addEventListener('click',()=>syncNow('button'));
+$('syncOff').addEventListener('click',disconnectSync);
+$('syncRepo').value=syncMeta().repo||SYNC_DEFAULT_REPO;
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) syncSoon('foreground',500); });
+window.addEventListener('online',()=>syncSoon('online',500));
+setInterval(()=>{ if(!document.hidden) syncNow('timer'); },SYNC_EVERY_MS);
+setInterval(renderSyncStatus,30000);
+renderSyncStatus();
+syncSoon('open',1200);
+
+const APP_VERSION='v16';                 // keep in step with CACHE in sw.js
 $('appVer').textContent='Ear Practice '+APP_VERSION;
 if('serviceWorker' in navigator && location.protocol.indexOf('http')===0){
   // When a new version takes over (installed iPhone app), reload once so the new page
